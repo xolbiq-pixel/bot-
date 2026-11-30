@@ -20,7 +20,7 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || "https://nexo-pay-demo.on
   .split(",").map(x => x.trim()).filter(Boolean);
 
 app.set("trust proxy", 1);
-app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" }, contentSecurityPolicy: { directives: { ...helmet.contentSecurityPolicy.getDefaultDirectives(), "script-src": ["'self'", "https://telegram.org"], "frame-src": ["'self'", "https://oauth.telegram.org"], "img-src": ["'self'", "data:", "https:"] } } }));
 app.use(cors({ origin(origin, cb) {
   if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
   return cb(new Error("Origin not allowed"));
@@ -37,6 +37,7 @@ async function migrate() {
       display_name TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user','admin')),
+      telegram_id BIGINT UNIQUE,
       working_balance NUMERIC(18,2) NOT NULL DEFAULT 0 CHECK (working_balance >= 0),
       insurance_balance NUMERIC(18,2) NOT NULL DEFAULT 0 CHECK (insurance_balance >= 0),
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -78,6 +79,7 @@ async function migrate() {
       is_read BOOLEAN NOT NULL DEFAULT false,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_id BIGINT UNIQUE;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS working_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS insurance_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
     ALTER TABLE demo_requests ADD COLUMN IF NOT EXISTS purpose TEXT NOT NULL DEFAULT 'working';
@@ -173,27 +175,38 @@ app.post("/api/requests",auth,async(req,res,next)=>{
 
 function safeEqual(a,b){const aa=Buffer.from(String(a)),bb=Buffer.from(String(b));return aa.length===bb.length&&crypto.timingSafeEqual(aa,bb)}
 async function adminAuth(req,res,next){if(req.user?.role!=="admin")return res.status(403).json({error:"Доступ только для администратора"});next()}
-app.post("/api/admin/login",async(req,res,next)=>{
-  try{
-    const configuredEmail=cleanText(process.env.ADMIN_EMAIL,254).toLowerCase();
-    const configuredPassword=process.env.ADMIN_PASSWORD||"";
-    const email=cleanText(req.body.email,254).toLowerCase();
-    const password=typeof req.body.password==="string"?req.body.password:"";
-    if(!configuredEmail||!configuredPassword)return res.status(503).json({error:"Администратор ещё не настроен в переменных окружения сервера"});
-    if(email!==configuredEmail||!safeEqual(password,configuredPassword))return res.status(401).json({error:"Неверные данные администратора"});
-    let q=await pool.query("SELECT id,email,display_name FROM users WHERE email=$1",[configuredEmail]);
+app.get("/api/admin/config",(_req,res)=>res.json({telegramBotUsername:cleanText(process.env.TELEGRAM_BOT_USERNAME,64).replace(/^@/, "")}));
+function verifyTelegramLogin(data, botToken) {
+  if (!data || typeof data !== "object" || typeof data.hash !== "string") return false;
+  const authDate = Number(data.auth_date), now = Math.floor(Date.now()/1000);
+  if (!Number.isInteger(authDate) || authDate > now + 30 || now - authDate > 300) return false;
+  const check = Object.keys(data).filter(k => k !== "hash" && data[k] !== undefined && data[k] !== null).sort().map(k => k + "=" + data[k]).join("\n");
+  const secret = crypto.createHash("sha256").update(botToken).digest();
+  const expected = crypto.createHmac("sha256", secret).update(check).digest("hex");
+  return safeEqual(expected, data.hash);
+}
+app.post("/api/admin/telegram-login",async(req,res,next)=>{
+  try {
+    const botToken=process.env.TELEGRAM_BOT_TOKEN||"", allowedId=String(process.env.ADMIN_TELEGRAM_ID||"").trim(), data=req.body||{};
+    if(!botToken||!/^\d+$/.test(allowedId)||!process.env.TELEGRAM_BOT_USERNAME) return res.status(503).json({error:"Telegram-вход не настроен на сервере"});
+    if(!verifyTelegramLogin(data,botToken)) return res.status(401).json({error:"Подтверждение Telegram недействительно или устарело. Попробуйте ещё раз."});
+    if(String(data.id)!==allowedId) return res.status(403).json({error:"Этот Telegram-аккаунт не имеет доступа администратора"});
+    const telegramId=String(data.id);
+    let q=await pool.query("SELECT id,email,display_name,role FROM users WHERE telegram_id=$1",[telegramId]);
     let admin;
-    if(q.rowCount){
-      const upd=await pool.query("UPDATE users SET role='admin',password_hash=$1 WHERE id=$2 RETURNING id,email,display_name,role",[await bcrypt.hash(configuredPassword,12),q.rows[0].id]);
+    if(q.rowCount) {
+      const upd=await pool.query("UPDATE users SET role='admin',display_name=$1 WHERE id=$2 RETURNING id,email,display_name,role",[[data.first_name,data.last_name].filter(Boolean).join(" ")||"NEXO Administrator",q.rows[0].id]);
       admin=upd.rows[0];
-    }else{
-      const ins=await pool.query("INSERT INTO users(email,display_name,password_hash,role) VALUES($1,'NEXO Administrator',$2,'admin') RETURNING id,email,display_name,role",[configuredEmail,await bcrypt.hash(configuredPassword,12)]);
+    } else {
+      const internalEmail="telegram-"+telegramId+"@admin.invalid";
+      const randomPassword=await bcrypt.hash(crypto.randomBytes(48).toString("hex"),12);
+      const ins=await pool.query("INSERT INTO users(email,display_name,password_hash,role,telegram_id) VALUES($1,$2,$3,'admin',$4) RETURNING id,email,display_name,role",[internalEmail,[data.first_name,data.last_name].filter(Boolean).join(" ")||"NEXO Administrator",randomPassword,telegramId]);
       admin=ins.rows[0];
     }
     const token=crypto.randomBytes(32).toString("base64url");
     await pool.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '12 hours')",[hashToken(token),admin.id]);
     res.json({user:admin,token});
-  }catch(e){next(e)}
+  } catch(e) { next(e); }
 });
 app.get("/api/admin/overview",auth,adminAuth,async(req,res,next)=>{
   try{
