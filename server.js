@@ -346,7 +346,7 @@ async function handleTelegramUpdate(update){
  if(update.callback_query){
   const q=update.callback_query,chatId=q.message?.chat?.id,fromId=String(q.from?.id||"");
   if(fromId!==adminId){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Нет доступа",show_alert:true});return}
-  const supportReply=String(q.data||"").match(/^vtx_support_reply_(\\d+)$/);
+  const supportReply=String(q.data||"").match(/^vtx_support_reply_(\d+)$/);
   if(supportReply){
    const uid=supportReply[1],user=await pool.query("SELECT id FROM users WHERE id=$1",[supportReply[1]]);
    if(!user.rowCount){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Пользователь не найден",show_alert:true});return}
@@ -354,7 +354,7 @@ async function handleTelegramUpdate(update){
    await telegramCall("sendMessage",{chat_id:chatId,text:"✍️ Напишите ответ пользователю UID "+uid+". Ответ сохранится в переписке поддержки на сайте.",reply_markup:{force_reply:true,selective:true}});
    return;
   }
-  const supportUser=String(q.data||"").match(/^vtx_support_user_(\\d+)$/);
+  const supportUser=String(q.data||"").match(/^vtx_support_user_(\d+)$/);
   if(supportUser){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramCall("sendMessage",{chat_id:chatId,text:"Карточка пользователя: /user "+supportUser[1]});return}
   const stats=String(q.data||"").match(/^vtx_stats_(7|14|30)$/);
   if(stats){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramStats(chatId,Number(stats[1]));return}
@@ -385,7 +385,7 @@ async function handleTelegramUpdate(update){
  const chat=update.message.chat.id,t=String(update.message.text||"").trim();
  if(!t)return;
  if(update.message.reply_to_message){
-  const prompt=String(update.message.reply_to_message.text||"").match(/ответ пользователю UID (\\d+)/i);
+  const prompt=String(update.message.reply_to_message.text||"").match(/ответ пользователю UID (\d+)/i);
   if(prompt){
    const uid=prompt[1],body=cleanText(t,2000);
    if(!body){await telegramCall("sendMessage",{chat_id:chat,text:"Введите текст ответа."});return}
