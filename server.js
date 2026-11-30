@@ -142,6 +142,7 @@ app.post("/api/auth/register", async (req,res,next) => {
     const q=await pool.query("INSERT INTO users(email,display_name,password_hash) VALUES($1,$2,$3) RETURNING id,email,display_name,role",[email,name,passHash]);
     const token=crypto.randomBytes(32).toString("base64url");
     await pool.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '30 days')",[hashToken(token),q.rows[0].id]);
+    notifyTelegramNewUser(q.rows[0]).catch(err=>console.error("Telegram new-user notification failed:",err.message));
     res.status(201).json({user:q.rows[0],token});
   } catch(e) { if(e.code==="23505") return res.status(409).json({error:"Этот email уже зарегистрирован"}); next(e); }
 });
@@ -317,6 +318,10 @@ app.post("/api/support/messages",auth,async(req,res,next)=>{
 });
 function telegramSecret(){return crypto.createHash("sha256").update((process.env.TELEGRAM_BOT_TOKEN_2||"")+":vantexpay-webhook").digest("hex")}
 async function telegramCall(method,payload){const token=process.env.TELEGRAM_BOT_TOKEN_2;if(!token)throw new Error("TELEGRAM_BOT_TOKEN_2 is not configured");const r=await fetch("https://api.telegram.org/bot"+token+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});const data=await r.json();if(!data.ok)throw new Error(data.description||"Telegram API error");return data.result}
+async function notifyTelegramNewUser(user){
+ const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;
+ await telegramCall("sendMessage",{chat_id:adminId,text:"🆕 Новый пользователь VANTEXPAY\\n\\nUID: "+user.id+"\\nИмя: "+user.display_name+"\\nEmail: "+user.email+"\\n\\nКоманды:\\n/user "+user.id+" — профиль и балансы\\n/give "+user.id+" working 100 — рабочий баланс\\n/give "+user.id+" insurance 100 — страховой депозит"});
+}
 async function notifyTelegramDeposit(item,user){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;
  const purpose=item.purpose==="insurance"?"Страховой депозит":"Рабочий баланс";
@@ -373,21 +378,29 @@ async function handleTelegramUpdate(update){
   if(![7,14,30].includes(days)){await telegramCall("sendMessage",{chat_id:chat,text:"Выбери период: /stats 7, /stats 14 или /stats 30"});return}
   await telegramStats(chat,days);return;
  }
+ if(command==="/users"){
+  const rows=await pool.query("SELECT id,display_name,email,created_at FROM users WHERE role='user' ORDER BY id DESC LIMIT 15");
+  if(!rows.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"Пока нет зарегистрированных пользователей."});return}
+  const lines=rows.rows.map((u,n)=>(n+1)+") "+u.display_name+"\\nUID: "+u.id+"\\nEmail: "+u.email+"\\n/give "+u.id+" working 100");
+  await telegramCall("sendMessage",{chat_id:chat,text:"👥 Последние пользователи VANTEXPAY (до 15):\\n\\n"+lines.join("\\n\\n")});return;
+ }
  if(command==="/user"){
-  const parts=t.split(/\s+/);
-  if(parts.length!==2||!/^\d+$/.test(parts[1])){await telegramCall("sendMessage",{chat_id:chat,text:"Укажи UID пользователя.\nПример: /user 125"});return}
-  const x=await pool.query("SELECT id,display_name,email,working_balance,insurance_balance,reserved_balance FROM users WHERE id=$1",[parts[1]]);
-  if(!x.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"Пользователь с UID "+parts[1]+" не найден."});return}
+  const parts=t.split(/\s+/),key=parts[1]||"";
+  if(parts.length!==2||(!/^\d+$/.test(key)&&! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(key))){await telegramCall("sendMessage",{chat_id:chat,text:"Укажи UID или email.\\nПримеры:\\n/user 125\\n/user user@example.com"});return}
+  const x=await pool.query("SELECT id,display_name,email,working_balance,insurance_balance,reserved_balance FROM users WHERE "+(/^\d+$/.test(key)?"id=$1":"lower(email)=lower($1)"),[key]);
+  if(!x.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"Пользователь "+key+" не найден."});return}
   const v=x.rows[0];
-  await telegramCall("sendMessage",{chat_id:chat,text:"👤 Пользователь: "+v.display_name+"\nUID: "+v.id+"\nEmail: "+v.email+"\n\nРабочий баланс: "+v.working_balance+" USDT\nСтраховой депозит: "+v.insurance_balance+" USDT\nРезерв: "+v.reserved_balance+" USDT\n\nНачислить:\n/give "+v.id+" working 100\n/give "+v.id+" insurance 100"});
+  await telegramCall("sendMessage",{chat_id:chat,text:"👤 Пользователь: "+v.display_name+"\\nUID: "+v.id+"\\nEmail: "+v.email+"\\n\\nРабочий баланс: "+v.working_balance+" USDT\\nСтраховой депозит: "+v.insurance_balance+" USDT\\nРезерв: "+v.reserved_balance+" USDT\\n\\nНачислить по UID или email:\\n/give "+v.id+" working 100\\n/give "+v.id+" insurance 100"});
   return;
  }
  if(command==="/give"){
-  const g=t.match(/^\/give(?:@\w+)?\s+(\d+)\s+(working|insurance)\s+([0-9]+(?:[.,][0-9]{1,2})?)(?:\s+([\s\S]+))?$/i);
-  if(!g){await telegramCall("sendMessage",{chat_id:chat,text:"Неверный формат команды.\n\nРабочий баланс:\n/give UID working 100\n\nСтраховой депозит:\n/give UID insurance 100\n\nПример: /give 125 working 100"});return}
-  const amount=Number(g[3].replace(",",".")),uid=Number(g[1]);
-  if(!Number.isSafeInteger(uid)||uid<1||!Number.isFinite(amount)||amount<=0||amount>100000000){await telegramCall("sendMessage",{chat_id:chat,text:"Проверь UID и сумму. Сумма должна быть больше 0 и не более 100 000 000 USDT."});return}
-  await telegramCreditBalance(chat,uid,g[2].toLowerCase(),amount,g[4]||"");return;
+  const g=t.match(/^\/give(?:@\w+)?\s+(\d+|[^\s@]+@[^\s@]+\.[^\s@]+)\s+(working|insurance)\s+([0-9]+(?:[.,][0-9]{1,2})?)(?:\s+([\s\S]+))?$/i);
+  if(!g){await telegramCall("sendMessage",{chat_id:chat,text:"Неверный формат команды.\\n\\nПо UID:\\n/give 125 working 100\\n/give 125 insurance 100\\n\\nПо email:\\n/give user@example.com working 100"});return}
+  const amount=Number(g[3].replace(",",".")),key=g[1],account=g[2].toLowerCase();
+  if(!Number.isFinite(amount)||amount<=0||amount>100000000){await telegramCall("sendMessage",{chat_id:chat,text:"Сумма должна быть больше 0 и не более 100 000 000 USDT."});return}
+  const found=await pool.query("SELECT id,email FROM users WHERE "+(/^\d+$/.test(key)?"id=$1":"lower(email)=lower($1)"),[key]);
+  if(!found.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"Пользователь "+key+" не найден. Проверь UID или email командой /users или /user email@example.com."});return}
+  await telegramCreditBalance(chat,found.rows[0].id,account,amount,g[4]||"");return;
  }
  if(t.startsWith("/")){await telegramCall("sendMessage",{chat_id:chat,text:"Не знаю такую команду.\n\n"+telegramAdminHelp()});return}
  if(update.message.reply_to_message){
@@ -411,6 +424,6 @@ async function handleTelegramUpdate(update){
 async function handleTelegramConfirm(update){const q=update.callback_query;if(!q)return false;const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(String(q.from?.id||"")!==adminId)return false;const m=String(q.data||"").match(/^vtx_(confirm|cancel)_(\d+)$/);if(!m)return false;const id=m[2];if(m[1]==="cancel"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Отменено"});return true}
  const client=await pool.connect();try{await client.query("BEGIN");const found=await client.query("SELECT * FROM demo_requests WHERE id=$1 FOR UPDATE",[id]);if(!found.rowCount||found.rows[0].status!=="pending"){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Заявка уже обработана",show_alert:true});return true}const r=found.rows[0];if(r.kind!=="deposit"||!/^[a-fA-F0-9]{64}$/.test(r.txid||"")){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Некорректная заявка",show_alert:true});return true}const col=r.purpose==="insurance"?"insurance_balance":"working_balance";await client.query("UPDATE users SET "+col+"="+col+"+$1 WHERE id=$2",[r.amount,r.user_id]);await client.query("UPDATE demo_requests SET status='approved',admin_note='TXID проверен администратором в TRONSCAN',reviewed_at=now() WHERE id=$1",[id]);await client.query("COMMIT");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Зачислено"});await telegramCall("sendMessage",{chat_id:q.message.chat.id,text:"✅ Заявка #"+id+" одобрена. Баланс пользователя обновлён."});}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}return true}
 app.post("/telegram/webhook",async(req,res)=>{if(req.get("x-telegram-bot-api-secret-token")!==telegramSecret())return res.sendStatus(403);res.sendStatus(200);try{if(req.body?.callback_query&&await handleTelegramConfirm(req.body))return;await handleTelegramUpdate(req.body||{})}catch(e){console.error("Telegram update error:",e.message)}});
-async function setupTelegramWebhook(){if(!process.env.TELEGRAM_BOT_TOKEN_2||!process.env.ADMIN_TELEGRAM_ID_2)return;const url="https://nexo-pay-api.onrender.com/telegram/webhook";try{await telegramCall("setWebhook",{url,secret_token:telegramSecret(),allowed_updates:["message","callback_query"],drop_pending_updates:false});await telegramCall("setMyCommands",{commands:[{command:"start",description:"Открыть панель администратора"},{command:"stats",description:"Статистика за 7/14/30 дней"},{command:"user",description:"Баланс пользователя по UID"},{command:"give",description:"Начислить рабочий или страховой баланс"},{command:"help",description:"Показать все команды"}]});console.log("Telegram webhook and admin commands configured")}catch(e){console.error("Telegram webhook setup failed:",e.message)}}
+async function setupTelegramWebhook(){if(!process.env.TELEGRAM_BOT_TOKEN_2||!process.env.ADMIN_TELEGRAM_ID_2)return;const url="https://nexo-pay-api.onrender.com/telegram/webhook";try{await telegramCall("setWebhook",{url,secret_token:telegramSecret(),allowed_updates:["message","callback_query"],drop_pending_updates:false});await telegramCall("setMyCommands",{commands:[{command:"start",description:"Открыть панель администратора"},{command:"stats",description:"Статистика за 7/14/30 дней"},{command:"users",description:"Последние зарегистрированные пользователи"},{command:"user",description:"Найти пользователя по UID или email"},{command:"give",description:"Начислить баланс по UID или email"},{command:"help",description:"Показать все команды"}]});console.log("Telegram webhook and admin commands configured")}catch(e){console.error("Telegram webhook setup failed:",e.message)}}
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"Внутренняя ошибка сервера"})});
 migrate().then(()=>{app.listen(PORT,"0.0.0.0",()=>{console.log("VANTEXPAY API listening on "+PORT);setupTelegramWebhook()})}).catch(e=>{console.error("Database migration failed",e);process.exit(1)});
