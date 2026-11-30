@@ -15,6 +15,7 @@ const pool = new Pool({
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000
 });
+const DEPOSIT_ADDRESS = process.env.DEPOSIT_ADDRESS || "TGyBUd8Lf4ppKuifHSsWkVGgU46EjKRCYk";
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || "https://nexo-pay-demo.onrender.com")
   .split(",").map(x => x.trim()).filter(Boolean);
 
@@ -68,6 +69,10 @@ async function migrate() {
       body TEXT NOT NULL CHECK (char_length(body) <= 2000),
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    ALTER TABLE demo_requests ALTER COLUMN status SET DEFAULT 'pending';
+    ALTER TABLE demo_requests DROP CONSTRAINT IF EXISTS demo_requests_status_check;
+    UPDATE demo_requests SET status='pending' WHERE status='demo_pending';
+    ALTER TABLE demo_requests ADD CONSTRAINT demo_requests_status_check CHECK (status IN ('pending','approved','completed','rejected','cancelled'));
     CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS requisites_user_idx ON requisites(user_id);
     CREATE INDEX IF NOT EXISTS demo_requests_user_idx ON demo_requests(user_id);
@@ -91,7 +96,7 @@ async function auth(req, res, next) {
 function cleanText(v, max=120) { return typeof v === "string" ? v.trim().slice(0,max) : ""; }
 
 app.get("/health", async (_req,res) => {
-  try { await pool.query("SELECT 1"); res.json({ ok:true, service:"nexo-pay-demo-api", mode:"demo" }); }
+  try { await pool.query("SELECT 1"); res.json({ ok:true, service:"nexo-pay-api", mode:"manual-review" }); }
   catch { res.status(503).json({ ok:false, database:"unavailable" }); }
 });
 app.post("/api/auth/register", async (req,res,next) => {
@@ -136,12 +141,14 @@ app.post("/api/requests",auth,async(req,res,next)=>{
   try{
     const kind=req.body.kind,amount=Number(req.body.amount),network=cleanText(req.body.network,24),address=cleanText(req.body.walletAddress,160);
     if(!["deposit","withdraw"].includes(kind)||!Number.isFinite(amount)||amount<=0||amount>1000000)return res.status(400).json({error:"Некорректные данные заявки"});
-    if(kind==="withdraw" && !address)return res.status(400).json({error:"Для тестового запроса вывода укажите адрес"});
-    const q=await pool.query("INSERT INTO demo_requests(user_id,kind,amount,network,wallet_address) VALUES($1,$2,$3,$4,$5) RETURNING id,kind,amount,network,wallet_address,status,created_at",[req.user.id,kind,amount,network||null,address||null]);
-    res.status(201).json({item:q.rows[0],notice:"Демо-заявка сохранена. Переводы отключены."});
+    if(network!=="TRC-20")return res.status(400).json({error:"Поддерживается только сеть TRC-20"});
+    if(kind==="deposit" && address!==DEPOSIT_ADDRESS)return res.status(400).json({error:"Адрес пополнения не совпадает с адресом платформы"});
+    if(kind==="withdraw" && !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address))return res.status(400).json({error:"Укажите корректный адрес TRC-20"});
+    const q=await pool.query("INSERT INTO demo_requests(user_id,kind,amount,network,wallet_address,status) VALUES($1,$2,$3,$4,$5,'pending') RETURNING id,kind,amount,network,wallet_address,status,created_at",[req.user.id,kind,amount,network,address||null]);
+    res.status(201).json({item:q.rows[0],notice:"Заявка создана и ожидает ручной проверки. Перевод автоматически не выполняется."});
   }catch(e){next(e)}
 });
 app.get("/api/support/messages",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,body,created_at FROM support_messages WHERE user_id=$1 ORDER BY id ASC LIMIT 200",[req.user.id]);res.json({items:q.rows})}catch(e){next(e)}});
-app.post("/api/support/messages",auth,async(req,res,next)=>{try{const body=cleanText(req.body.body,2000);if(!body)return res.status(400).json({error:"Введите сообщение"});const q=await pool.query("INSERT INTO support_messages(user_id,body) VALUES($1,$2) RETURNING id,body,created_at",[req.user.id,body]);res.status(201).json({item:q.rows[0],notice:"Сообщение сохранено. Онлайн-оператор пока не подключён."})}catch(e){next(e)}});
+app.post("/api/support/messages",auth,async(req,res,next)=>{try{const body=cleanText(req.body.body,2000);if(!body)return res.status(400).json({error:"Введите сообщение"});const q=await pool.query("INSERT INTO support_messages(user_id,body) VALUES($1,$2) RETURNING id,body,created_at",[req.user.id,body]);res.status(201).json({item:q.rows[0],notice:"Сообщение сохранено. Ответ появится после обработки обращения."})}catch(e){next(e)}});
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"Внутренняя ошибка сервера"})});
 migrate().then(()=>app.listen(PORT,"0.0.0.0",()=>console.log("NEXO demo API listening on "+PORT))).catch(e=>{console.error("Database migration failed",e);process.exit(1)});
