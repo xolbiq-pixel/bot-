@@ -415,7 +415,7 @@ async function handleTelegramUpdate(update){
  const fromId=String(update.message.from?.id||"");
  const chat=update.message.chat.id,t=String(update.message.text||"").trim();
  if(!t)return;
- const incomingCommand=t.split(/\\s+/)[0].split("@")[0].toLowerCase();
+ const incomingCommand=t.split(/\s+/)[0].split("@")[0].toLowerCase();
  if(fromId!==adminId){
   if(incomingCommand==="/start"||incomingCommand==="/app"){
    await telegramCall("sendMessage",{chat_id:chat,text:"Добро пожаловать в VANTEXPAY. Откройте личный кабинет кнопкой ниже.",reply_markup:{inline_keyboard:[[{text:"Открыть VANTEXPAY",web_app:{url:MINI_APP_URL}}]]}});
