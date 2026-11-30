@@ -311,22 +311,68 @@ async function telegramCall(method,payload){const token=process.env.TELEGRAM_BOT
 async function notifyTelegramDeposit(item,user){const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;const purpose=item.purpose==="insurance"?"Страховой депозит":"Рабочий баланс";const text="🆕 Заявка на пополнение VANTEXPAY\n\nЗаявка: #"+item.id+"\nПользователь: "+(user.display_name||"Без имени")+"\nEmail: "+(user.email||"не указан")+"\nНазначение: "+purpose+"\nСумма: "+Number(item.amount).toLocaleString("ru-RU")+" USDT\nСеть: "+item.network+"\nTXID: "+item.txid+"\n\nПроверь перевод и адрес получателя в TRONSCAN перед одобрением.";await telegramCall("sendMessage",{chat_id:adminId,text,disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:"✅ Проверить и одобрить",callback_data:"vtx_approve_"+item.id},{text:"❌ Отклонить",callback_data:"vtx_reject_"+item.id}],[{text:"Открыть TXID в TRONSCAN",url:"https://tronscan.org/#/transaction/"+item.txid}]]}})}
 async function telegramStats(chatId,days){const q=await pool.query("SELECT date_trunc('day',reviewed_at)::date AS day,COALESCE(SUM(amount),0)::numeric(18,2) AS total,COUNT(*)::int AS operations FROM demo_requests WHERE reviewed_at>=current_date-($1::int-1) AND reviewed_at<current_date+interval '1 day' AND ((kind='deposit' AND status='approved') OR (kind='withdraw' AND status='completed')) GROUP BY 1 ORDER BY 1",[days]);const total=q.rows.reduce((n,x)=>n+Number(x.total),0),ops=q.rows.reduce((n,x)=>n+x.operations,0),lines=q.rows.map(x=>new Date(x.day).toLocaleDateString("ru-RU")+": "+Number(x.total).toLocaleString("ru-RU")+" USDT · "+x.operations+" оп.").join("\n")||"Операций за период нет.";await telegramCall("sendMessage",{chat_id:chatId,text:"📊 Статистика за "+days+" дней\nОборот: "+total.toLocaleString("ru-RU")+" USDT\nОпераций: "+ops+"\n\n"+lines,reply_markup:{inline_keyboard:[[{text:"7 дней",callback_data:"vtx_stats_7"},{text:"14 дней",callback_data:"vtx_stats_14"},{text:"30 дней",callback_data:"vtx_stats_30"}]]}})}
 async function telegramCreditBalance(chatId,uid,account,amount,note){const client=await pool.connect();try{await client.query("BEGIN");const col=account==="insurance"?"insurance_balance":"working_balance";const u=await client.query("UPDATE users SET "+col+"="+col+"+$1 WHERE id=$2 RETURNING id,display_name,working_balance,insurance_balance",[amount,uid]);if(!u.rowCount){await client.query("ROLLBACK");await telegramCall("sendMessage",{chat_id:chatId,text:"UID не найден"});return}await client.query("INSERT INTO admin_balance_adjustments(user_id,account,amount,note,admin_telegram_id) VALUES($1,$2,$3,$4,$5)",[uid,account,amount,note||"Начислено через Telegram",String(process.env.ADMIN_TELEGRAM_ID_2)]);await client.query("COMMIT");const x=u.rows[0];await telegramCall("sendMessage",{chat_id:chatId,text:"✅ Начислено "+amount+" USDT · "+(account==="insurance"?"страховой депозит":"рабочий баланс")+"\nUID: "+uid+"\nРабочий: "+x.working_balance+" · Страховой: "+x.insurance_balance})}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}}
+function telegramAdminHelp(){return "VANTEXPAY · Панель администратора\n\n/stats — статистика за 14 дней\n/stats 7 — статистика за 7 дней\n/stats 14 — статистика за 14 дней\n/stats 30 — статистика за 30 дней\n/user UID — посмотреть пользователя и балансы\n/give UID working 100 — начислить рабочий баланс\n/give UID insurance 100 — начислить страховой депозит\n\nПримеры:\n/user 125\n/give 125 working 100\n/give 125 insurance 50\n\nСумму можно указывать с точностью до 2 знаков. После команды /give можно добавить комментарий.";
+}
 async function handleTelegramUpdate(update){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");
- if(update.callback_query){const q=update.callback_query;const chatId=q.message?.chat?.id;const fromId=String(q.from?.id||"");if(fromId!==adminId){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Нет доступа",show_alert:true});return}
-  const stats=String(q.data||"").match(/^vtx_stats_(7|14|30)$/);if(stats){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramStats(chatId,Number(stats[1]));return}
-  const m=String(q.data||"").match(/^vtx_(approve|reject)_(\d+)$/);if(!m){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Неизвестная команда"});return}
-  const action=m[1],id=m[2];const found=await pool.query("SELECT r.*,u.display_name,u.email FROM demo_requests r JOIN users u ON u.id=r.user_id WHERE r.id=$1",[id]);if(!found.rowCount){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Заявка не найдена",show_alert:true});return}
-  const item=found.rows[0];if(item.status!=="pending"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Заявка уже обработана",show_alert:true});return}
-  if(action==="reject"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Укажите причину отказа"});await telegramCall("sendMessage",{chat_id:chatId,text:"Напишите причину отклонения заявки #"+id+". Ответьте на это сообщение.",reply_markup:{force_reply:true,selective:true}});return}
+ if(update.callback_query){
+  const q=update.callback_query,chatId=q.message?.chat?.id,fromId=String(q.from?.id||"");
+  if(fromId!==adminId){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Нет доступа",show_alert:true});return}
+  const stats=String(q.data||"").match(/^vtx_stats_(7|14|30)$/);
+  if(stats){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramStats(chatId,Number(stats[1]));return}
+  const m=String(q.data||"").match(/^vtx_(approve|reject)_(\d+)$/);
+  if(!m){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Неизвестная команда"});return}
+  const action=m[1],id=m[2],found=await pool.query("SELECT r.*,u.display_name,u.email FROM demo_requests r JOIN users u ON u.id=r.user_id WHERE r.id=$1",[id]);
+  if(!found.rowCount){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Заявка не найдена",show_alert:true});return}
+  if(found.rows[0].status!=="pending"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Заявка уже обработана",show_alert:true});return}
+  if(action==="reject"){
+   await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Укажите причину отказа"});
+   await telegramCall("sendMessage",{chat_id:chatId,text:"Напишите причину отклонения заявки #"+id+". Ответьте именно на это сообщение.",reply_markup:{force_reply:true,selective:true}});
+   return;
+  }
   await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Проверяю заявку…"});
   await telegramCall("sendMessage",{chat_id:chatId,text:"Подтвердите: вы лично проверили в TRONSCAN, что транзакция подтверждена, токен — USDT TRC-20, получатель — адрес VANTEXPAY, сумма соответствует заявке #"+id+"?",reply_markup:{inline_keyboard:[[{text:"Подтверждаю проверку — зачислить",callback_data:"vtx_confirm_"+id}],[{text:"Отмена",callback_data:"vtx_cancel_"+id}]]}});
   return;
  }
- if(update.message?.text){if(String(update.message.from?.id||"")!==adminId)return;const t=update.message.text.trim(),chat=update.message.chat.id;if(/^\/stats(?:@\w+)?$/i.test(t)){await telegramStats(chat,14);return}const g=t.match(/^\/give(?:@\w+)?\s+(\d+)\s+(working|insurance)\s+([0-9]+(?:[.,][0-9]{1,2})?)(?:\s+([\s\S]+))?$/i);if(g){const amount=Number(g[3].replace(",","."));if(amount>0&&amount<=100000000)await telegramCreditBalance(chat,Number(g[1]),g[2].toLowerCase(),amount,g[4]||"");else await telegramCall("sendMessage",{chat_id:chat,text:"Некорректная сумма"});return}const u=t.match(/^\/user(?:@\w+)?\s+(\d+)$/i);if(u){const x=await pool.query("SELECT id,display_name,working_balance,insurance_balance FROM users WHERE id=$1",[u[1]]);if(!x.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"UID не найден"});return}const v=x.rows[0];await telegramCall("sendMessage",{chat_id:chat,text:"UID: "+v.id+" · "+v.display_name+"\nРабочий: "+v.working_balance+" USDT\nСтраховой: "+v.insurance_balance+" USDT\n\n/give "+v.id+" working 100\n/give "+v.id+" insurance 100"});return}}
- if(update.message?.text==="/start"){const fromId=String(update.message.from?.id||"");if(fromId===adminId)await telegramCall("sendMessage",{chat_id:update.message.chat.id,text:"VANTEXPAY · Панель администратора\n\n/stats — статистика за 7 / 14 / 30 дней\n/user UID — посмотреть балансы\n/give UID working 100 — начислить рабочий\n/give UID insurance 100 — начислить страховой"});return}
- if(update.message?.reply_to_message){const fromId=String(update.message.from?.id||"");if(fromId!==adminId)return;const prompt=String(update.message.reply_to_message.text||"").match(/заявки #(\d+)/i);if(prompt){const id=prompt[1],note=String(update.message.text||"").trim().slice(0,500);if(!note){await telegramCall("sendMessage",{chat_id:update.message.chat.id,text:"Причина не может быть пустой."});return}const result=await pool.query("UPDATE demo_requests SET status='rejected',admin_note=$1,reviewed_at=now() WHERE id=$2 AND status='pending' RETURNING id",[note,id]);await telegramCall("sendMessage",{chat_id:update.message.chat.id,text:result.rowCount?"Заявка #"+id+" отклонена. Причина сохранена и будет показана пользователю.":"Заявка уже обработана или не найдена."});return}}
- if(update.callback_query){return}
+ if(!update.message)return;
+ const fromId=String(update.message.from?.id||"");
+ if(fromId!==adminId)return;
+ const chat=update.message.chat.id,t=String(update.message.text||"").trim();
+ if(!t)return;
+ const command=t.split(/\s+/)[0].split("@")[0].toLowerCase();
+ if(command==="/start"||command==="/help"||command==="/menu"){
+  await telegramCall("sendMessage",{chat_id:chat,text:telegramAdminHelp()});return;
+ }
+ if(command==="/stats"){
+  const parts=t.split(/\s+/),days=parts[1]?Number(parts[1]):14;
+  if(![7,14,30].includes(days)){await telegramCall("sendMessage",{chat_id:chat,text:"Выбери период: /stats 7, /stats 14 или /stats 30"});return}
+  await telegramStats(chat,days);return;
+ }
+ if(command==="/user"){
+  const parts=t.split(/\s+/);
+  if(parts.length!==2||!/^\d+$/.test(parts[1])){await telegramCall("sendMessage",{chat_id:chat,text:"Укажи UID пользователя.\nПример: /user 125"});return}
+  const x=await pool.query("SELECT id,display_name,email,working_balance,insurance_balance,reserved_balance FROM users WHERE id=$1",[parts[1]]);
+  if(!x.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"Пользователь с UID "+parts[1]+" не найден."});return}
+  const v=x.rows[0];
+  await telegramCall("sendMessage",{chat_id:chat,text:"👤 Пользователь: "+v.display_name+"\nUID: "+v.id+"\nEmail: "+v.email+"\n\nРабочий баланс: "+v.working_balance+" USDT\nСтраховой депозит: "+v.insurance_balance+" USDT\nРезерв: "+v.reserved_balance+" USDT\n\nНачислить:\n/give "+v.id+" working 100\n/give "+v.id+" insurance 100"});
+  return;
+ }
+ if(command==="/give"){
+  const g=t.match(/^\/give(?:@\w+)?\s+(\d+)\s+(working|insurance)\s+([0-9]+(?:[.,][0-9]{1,2})?)(?:\s+([\s\S]+))?$/i);
+  if(!g){await telegramCall("sendMessage",{chat_id:chat,text:"Неверный формат команды.\n\nРабочий баланс:\n/give UID working 100\n\nСтраховой депозит:\n/give UID insurance 100\n\nПример: /give 125 working 100"});return}
+  const amount=Number(g[3].replace(",",".")),uid=Number(g[1]);
+  if(!Number.isSafeInteger(uid)||uid<1||!Number.isFinite(amount)||amount<=0||amount>100000000){await telegramCall("sendMessage",{chat_id:chat,text:"Проверь UID и сумму. Сумма должна быть больше 0 и не более 100 000 000 USDT."});return}
+  await telegramCreditBalance(chat,uid,g[2].toLowerCase(),amount,g[4]||"");return;
+ }
+ if(t.startsWith("/")){await telegramCall("sendMessage",{chat_id:chat,text:"Не знаю такую команду.\n\n"+telegramAdminHelp()});return}
+ if(update.message.reply_to_message){
+  const prompt=String(update.message.reply_to_message.text||"").match(/заявки #(\d+)/i);
+  if(prompt){
+   const id=prompt[1],note=t.slice(0,500);
+   const result=await pool.query("UPDATE demo_requests SET status='rejected',admin_note=$1,reviewed_at=now() WHERE id=$2 AND status='pending' RETURNING id",[note,id]);
+   await telegramCall("sendMessage",{chat_id:chat,text:result.rowCount?"Заявка #"+id+" отклонена. Причина сохранена и будет показана пользователю.":"Заявка уже обработана или не найдена."});return;
+  }
+ }
 }
 async function handleTelegramConfirm(update){const q=update.callback_query;if(!q)return false;const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(String(q.from?.id||"")!==adminId)return false;const m=String(q.data||"").match(/^vtx_(confirm|cancel)_(\d+)$/);if(!m)return false;const id=m[2];if(m[1]==="cancel"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Отменено"});return true}
  const client=await pool.connect();try{await client.query("BEGIN");const found=await client.query("SELECT * FROM demo_requests WHERE id=$1 FOR UPDATE",[id]);if(!found.rowCount||found.rows[0].status!=="pending"){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Заявка уже обработана",show_alert:true});return true}const r=found.rows[0];if(r.kind!=="deposit"||!/^[a-fA-F0-9]{64}$/.test(r.txid||"")){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Некорректная заявка",show_alert:true});return true}const col=r.purpose==="insurance"?"insurance_balance":"working_balance";await client.query("UPDATE users SET "+col+"="+col+"+$1 WHERE id=$2",[r.amount,r.user_id]);await client.query("UPDATE demo_requests SET status='approved',admin_note='TXID проверен администратором в TRONSCAN',reviewed_at=now() WHERE id=$1",[id]);await client.query("COMMIT");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Зачислено"});await telegramCall("sendMessage",{chat_id:q.message.chat.id,text:"✅ Заявка #"+id+" одобрена. Баланс пользователя обновлён."});}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}return true}
