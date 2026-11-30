@@ -144,7 +144,7 @@ app.post("/api/auth/login", async (req,res,next) => {
   } catch(e) { next(e); }
 });
 app.post("/api/auth/logout",auth,async(req,res,next)=>{try{await pool.query("DELETE FROM sessions WHERE token_hash=$1",[req.tokenHash]);res.json({ok:true})}catch(e){next(e)}});
-app.get("/api/me",auth,(req,res)=>res.json({user:req.user}));
+app.get("/api/me",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,email,display_name,role,working_balance,insurance_balance FROM users WHERE id=$1",[req.user.id]);res.json({user:q.rows[0]})}catch(e){next(e)}});
 app.get("/api/requisites",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,holder,bank,number_masked,created_at FROM requisites WHERE user_id=$1 ORDER BY id DESC",[req.user.id]);res.json({items:q.rows})}catch(e){next(e)}});
 app.post("/api/requisites",auth,async(req,res,next)=>{
   try{
