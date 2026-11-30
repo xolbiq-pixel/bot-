@@ -298,6 +298,7 @@ app.post("/api/support/messages",auth,async(req,res,next)=>{
     const body=cleanText(req.body.body,2000);
     if(!body)return res.status(400).json({error:"Введите сообщение"});
     const q=await pool.query("INSERT INTO support_messages(user_id,body,sender_role,is_read) VALUES($1,$2,'user',false) RETURNING id,body,sender_role,created_at",[req.user.id,body]);
+    pool.query("SELECT id,display_name,email FROM users WHERE id=$1",[req.user.id]).then(x=>notifyTelegramSupportMessage(q.rows[0],x.rows[0])).catch(e=>console.error("Telegram support notification failed:",e.message));
     res.status(201).json({item:q.rows[0],notice:"Сообщение отправлено в поддержку на сайте."});
   }catch(e){next(e)}
 });
