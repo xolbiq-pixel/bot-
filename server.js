@@ -81,6 +81,14 @@ async function migrate() {
       is_read BOOLEAN NOT NULL DEFAULT false,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS user_turnover (
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      period_days SMALLINT NOT NULL CHECK (period_days IN (7,14,30)),
+      amount_rub NUMERIC(18,2) NOT NULL DEFAULT 0 CHECK (amount_rub >= 0),
+      updated_by BIGINT REFERENCES users(id),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY(user_id,period_days)
+    );
     ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_id BIGINT UNIQUE;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS working_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS insurance_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
@@ -227,6 +235,29 @@ app.post("/api/admin/telegram-login",async(req,res,next)=>{
     await pool.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '12 hours')",[hashToken(token),admin.id]);
     res.json({user:admin,token});
   } catch(e) { next(e); }
+});
+app.get("/api/turnover",auth,async(req,res,next)=>{try{
+  const q=await pool.query("SELECT period_days,amount_rub,updated_at FROM user_turnover WHERE user_id=$1 ORDER BY period_days",[req.user.id]);
+  const values={7:0,14:0,30:0};q.rows.forEach(x=>values[x.period_days]=Number(x.amount_rub));
+  res.json({currency:"RUB",values,updatedAt:q.rows.reduce((a,x)=>x.updated_at>a?x.updated_at:a,null)});
+}catch(e){next(e)}});
+app.get("/api/admin/turnover/:userId",auth,adminAuth,async(req,res,next)=>{try{
+  const uid=Number(req.params.userId);if(!Number.isSafeInteger(uid)||uid<1)return res.status(400).json({error:"Некорректный UID"});
+  const u=await pool.query("SELECT id,display_name,email FROM users WHERE id=$1 AND role='user'",[uid]);
+  if(!u.rowCount)return res.status(404).json({error:"Пользователь не найден"});
+  const q=await pool.query("SELECT period_days,amount_rub FROM user_turnover WHERE user_id=$1",[uid]);
+  const values={7:0,14:0,30:0};q.rows.forEach(x=>values[x.period_days]=Number(x.amount_rub));
+  res.json({user:u.rows[0],values,currency:"RUB"});
+}catch(e){next(e)}});
+app.put("/api/admin/turnover/:userId",auth,adminAuth,async(req,res,next)=>{const uid=Number(req.params.userId),values=req.body.values||{};
+  if(!Number.isSafeInteger(uid)||uid<1)return res.status(400).json({error:"Некорректный UID"});
+  const amounts={};for(const days of [7,14,30]){const n=Number(values[days]);if(!Number.isFinite(n)||n<0||n>1000000000000)return res.status(400).json({error:"Укажите корректные суммы для 7, 14 и 30 дней"});amounts[days]=n}
+  const client=await pool.connect();try{await client.query("BEGIN");
+    const u=await client.query("SELECT id FROM users WHERE id=$1 AND role='user' FOR UPDATE",[uid]);
+    if(!u.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Пользователь не найден"})}
+    for(const days of [7,14,30])await client.query("INSERT INTO user_turnover(user_id,period_days,amount_rub,updated_by,updated_at) VALUES($1,$2,$3,$4,now()) ON CONFLICT(user_id,period_days) DO UPDATE SET amount_rub=EXCLUDED.amount_rub,updated_by=EXCLUDED.updated_by,updated_at=now()",[uid,days,amounts[days],req.user.id]);
+    await client.query("COMMIT");res.json({ok:true,values:amounts});
+  }catch(e){await client.query("ROLLBACK");next(e)}finally{client.release()}
 });
 app.get("/api/admin/stats",auth,adminAuth,async(req,res,next)=>{try{const days=Math.max(1,Math.min(30,Number(req.query.days)||14));const q=await pool.query(`WITH calendar AS (SELECT generate_series(current_date-($1::int-1),current_date,interval '1 day')::date AS day),totals AS (SELECT reviewed_at::date AS day,SUM(amount)::numeric(18,2) AS turnover,COUNT(*)::int AS operations,SUM(amount) FILTER(WHERE kind='deposit')::numeric(18,2) AS deposits,SUM(amount) FILTER(WHERE kind='withdraw')::numeric(18,2) AS withdrawals FROM demo_requests WHERE reviewed_at>=current_date-($1::int-1) AND reviewed_at<current_date+interval '1 day' AND ((kind='deposit' AND status='approved') OR (kind='withdraw' AND status='completed')) GROUP BY reviewed_at::date) SELECT calendar.day,COALESCE(totals.turnover,0)::numeric(18,2) AS turnover,COALESCE(totals.operations,0)::int AS operations,COALESCE(totals.deposits,0)::numeric(18,2) AS deposits,COALESCE(totals.withdrawals,0)::numeric(18,2) AS withdrawals FROM calendar LEFT JOIN totals USING(day) ORDER BY calendar.day`,[days]);res.json({days,total:q.rows.reduce((a,x)=>a+Number(x.turnover),0),operations:q.rows.reduce((a,x)=>a+x.operations,0),items:q.rows})}catch(e){next(e)}});
 app.post("/api/admin/balances",auth,adminAuth,async(req,res,next)=>{const uid=Number(req.body.userId),account=req.body.account==="insurance"?"insurance":"working",amount=Number(req.body.amount),note=cleanText(req.body.note,300);if(!Number.isSafeInteger(uid)||uid<1||!Number.isFinite(amount)||amount<=0||amount>100000000)return res.status(400).json({error:"Укажите корректный UID и сумму больше нуля"});const client=await pool.connect();try{await client.query("BEGIN");const col=account==="insurance"?"insurance_balance":"working_balance";const u=await client.query("UPDATE users SET "+col+"="+col+"+$1 WHERE id=$2 RETURNING id,display_name,email,working_balance,insurance_balance",[amount,uid]);if(!u.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Пользователь с таким UID не найден"})}await client.query("INSERT INTO admin_balance_adjustments(user_id,account,amount,note,admin_user_id) VALUES($1,$2,$3,$4,$5)",[uid,account,amount,note,req.user.id]);await client.query("COMMIT");res.json({ok:true,user:u.rows[0],account,credited:amount})}catch(e){await client.query("ROLLBACK");next(e)}finally{client.release()}});
