@@ -320,12 +320,12 @@ function telegramSecret(){return crypto.createHash("sha256").update((process.env
 async function telegramCall(method,payload){const token=process.env.TELEGRAM_BOT_TOKEN_2;if(!token)throw new Error("TELEGRAM_BOT_TOKEN_2 is not configured");const r=await fetch("https://api.telegram.org/bot"+token+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});const data=await r.json();if(!data.ok)throw new Error(data.description||"Telegram API error");return data.result}
 async function notifyTelegramNewUser(user){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;
- await telegramCall("sendMessage",{chat_id:adminId,text:"🆕 Новый пользователь VANTEXPAY\\n\\nUID: "+user.id+"\\nИмя: "+user.display_name+"\\nEmail: "+user.email+"\\n\\nКоманды:\\n/user "+user.id+" — профиль и балансы\\n/give "+user.id+" working 100 — рабочий баланс\\n/give "+user.id+" insurance 100 — страховой депозит"});
+ await telegramCall("sendMessage",{chat_id:adminId,text:"🆕 Новый пользователь VANTEXPAY\n\nUID: "+user.id+"\nИмя: "+user.display_name+"\nEmail: "+user.email+"\n\nКоманды:\n/user "+user.id+" — профиль и балансы\n/give "+user.id+" working 100 — рабочий баланс\n/give "+user.id+" insurance 100 — страховой депозит"});
 }
 async function notifyTelegramSupportMessage(item,user){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"").trim();
  if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)throw new Error("Не настроены ADMIN_TELEGRAM_ID_2 или TELEGRAM_BOT_TOKEN_2");
- const text="💬 Новое сообщение в поддержку VANTEXPAY\\n\\nUID: "+user.id+"\\nИмя: "+(user.display_name||"Без имени")+"\\nEmail: "+(user.email||"не указан")+"\\n\\nСообщение:\\n"+item.body;
+ const text="💬 Новое сообщение в поддержку VANTEXPAY\n\nUID: "+user.id+"\nИмя: "+(user.display_name||"Без имени")+"\nEmail: "+(user.email||"не указан")+"\n\nСообщение:\n"+item.body;
  await telegramCall("sendMessage",{chat_id:adminId,text,disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:"↩️ Ответить",callback_data:"vtx_support_reply_"+user.id}],[{text:"👤 Профиль пользователя",callback_data:"vtx_support_user_"+user.id}]]}});
 }
 async function notifyTelegramDeposit(item,user){
@@ -393,12 +393,12 @@ async function handleTelegramUpdate(update){
    if(!user.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"Пользователь не найден."});return}
    await pool.query("INSERT INTO support_messages(user_id,body,sender_role,is_read) VALUES($1,$2,'admin',true)",[uid,body]);
    let delivered=false;
-   if(user.rows[0].telegram_id){try{await telegramCall("sendMessage",{chat_id:String(user.rows[0].telegram_id),text:"💬 Ответ поддержки VANTEXPAY:\\n\\n"+body});delivered=true}catch(e){console.error("Telegram user support delivery failed:",e.message)}}
-   await telegramCall("sendMessage",{chat_id:chat,text:"✅ Ответ сохранён в переписке поддержки. UID: "+uid+(delivered?"\\nУведомление отправлено пользователю в Telegram.":"\\nУ пользователя не привязан Telegram — ответ будет виден в личном кабинете на сайте.")});
+   if(user.rows[0].telegram_id){try{await telegramCall("sendMessage",{chat_id:String(user.rows[0].telegram_id),text:"💬 Ответ поддержки VANTEXPAY:\n\n"+body});delivered=true}catch(e){console.error("Telegram user support delivery failed:",e.message)}}
+   await telegramCall("sendMessage",{chat_id:chat,text:"✅ Ответ сохранён в переписке поддержки. UID: "+uid+(delivered?"\nУведомление отправлено пользователю в Telegram.":"\nУ пользователя не привязан Telegram — ответ будет виден в личном кабинете на сайте.")});
    return;
   }
  }
- const command=t.split(/\\s+/)[0].split("@")[0].toLowerCase();
+ const command=t.split(/\s+/)[0].split("@")[0].toLowerCase();
  if(command==="/start"||command==="/help"||command==="/menu"){
   await telegramCall("sendMessage",{chat_id:chat,text:telegramAdminHelp()});return;
  }
