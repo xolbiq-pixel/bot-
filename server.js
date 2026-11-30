@@ -322,6 +322,12 @@ async function notifyTelegramNewUser(user){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;
  await telegramCall("sendMessage",{chat_id:adminId,text:"🆕 Новый пользователь VANTEXPAY\\n\\nUID: "+user.id+"\\nИмя: "+user.display_name+"\\nEmail: "+user.email+"\\n\\nКоманды:\\n/user "+user.id+" — профиль и балансы\\n/give "+user.id+" working 100 — рабочий баланс\\n/give "+user.id+" insurance 100 — страховой депозит"});
 }
+async function notifyTelegramSupportMessage(item,user){
+ const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"").trim();
+ if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)throw new Error("Не настроены ADMIN_TELEGRAM_ID_2 или TELEGRAM_BOT_TOKEN_2");
+ const text="💬 Новое сообщение в поддержку VANTEXPAY\\n\\nUID: "+user.id+"\\nИмя: "+(user.display_name||"Без имени")+"\\nEmail: "+(user.email||"не указан")+"\\n\\nСообщение:\\n"+item.body+"\\n\\nОтветить пользователю можно в админ-панели.";
+ await telegramCall("sendMessage",{chat_id:adminId,text,disable_web_page_preview:true});
+}
 async function notifyTelegramDeposit(item,user){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;
  const purpose=item.purpose==="insurance"?"Страховой депозит":"Рабочий баланс";
