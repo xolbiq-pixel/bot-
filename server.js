@@ -82,6 +82,9 @@ async function migrate() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_id BIGINT UNIQUE;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS working_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS insurance_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
+    UPDATE demo_requests SET status='pending' WHERE status='demo_pending';
+    ALTER TABLE demo_requests DROP CONSTRAINT IF EXISTS demo_requests_status_check;
+    ALTER TABLE demo_requests ADD CONSTRAINT demo_requests_status_check CHECK (status IN ('pending','approved','rejected','completed','cancelled'));
     ALTER TABLE demo_requests ADD COLUMN IF NOT EXISTS purpose TEXT NOT NULL DEFAULT 'working';
     ALTER TABLE demo_requests ADD COLUMN IF NOT EXISTS txid TEXT;
     ALTER TABLE demo_requests ADD COLUMN IF NOT EXISTS admin_note TEXT;
@@ -169,6 +172,7 @@ app.post("/api/requests",auth,async(req,res,next)=>{
     if(kind==="withdraw" && purpose!=="working")return res.status(400).json({error:"Вывод доступен только с рабочего баланса"});
     if(kind==="withdraw" && !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address))return res.status(400).json({error:"Укажите корректный адрес TRC-20"});
     const q=await pool.query("INSERT INTO demo_requests(user_id,kind,amount,network,wallet_address,purpose,txid,status) VALUES($1,$2,$3,$4,$5,$6,$7,'pending') RETURNING id,kind,amount,network,wallet_address,purpose,txid,status,created_at",[req.user.id,kind,amount,network,address||null,purpose,txid||null]);
+    notifyTelegramDeposit(q.rows[0],req.user).catch(err=>console.error("Telegram notification failed:",err.message));
     res.status(201).json({item:q.rows[0],notice:"Заявка создана. Ожидайте проверки администратором."});
   }catch(e){next(e)}
 });
@@ -291,5 +295,26 @@ app.post("/api/support/messages",auth,async(req,res,next)=>{
     res.status(201).json({item:q.rows[0],notice:"Сообщение отправлено в поддержку на сайте."});
   }catch(e){next(e)}
 });
+function telegramSecret(){return crypto.createHash("sha256").update((process.env.TELEGRAM_BOT_TOKEN||"")+":vantexpay-webhook").digest("hex")}
+async function telegramCall(method,payload){const token=process.env.TELEGRAM_BOT_TOKEN;if(!token)throw new Error("TELEGRAM_BOT_TOKEN is not configured");const r=await fetch("https://api.telegram.org/bot"+token+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});const data=await r.json();if(!data.ok)throw new Error(data.description||"Telegram API error");return data.result}
+async function notifyTelegramDeposit(item,user){const adminId=String(process.env.ADMIN_TELEGRAM_ID||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN)return;const purpose=item.purpose==="insurance"?"Страховой депозит":"Рабочий баланс";const text="🆕 Заявка на пополнение VANTEXPAY\n\nЗаявка: #"+item.id+"\nПользователь: "+(user.display_name||"Без имени")+"\nEmail: "+(user.email||"не указан")+"\nНазначение: "+purpose+"\nСумма: "+Number(item.amount).toLocaleString("ru-RU")+" USDT\nСеть: "+item.network+"\nTXID: "+item.txid+"\n\nПроверь перевод и адрес получателя в TRONSCAN перед одобрением.";await telegramCall("sendMessage",{chat_id:adminId,text,disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:"✅ Проверить и одобрить",callback_data:"vtx_approve_"+item.id},{text:"❌ Отклонить",callback_data:"vtx_reject_"+item.id}],[{text:"Открыть TXID в TRONSCAN",url:"https://tronscan.org/#/transaction/"+item.txid}]]}})}
+async function handleTelegramUpdate(update){
+ const adminId=String(process.env.ADMIN_TELEGRAM_ID||"");
+ if(update.callback_query){const q=update.callback_query;const chatId=q.message?.chat?.id;const fromId=String(q.from?.id||"");if(fromId!==adminId){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Нет доступа",show_alert:true});return}
+  const m=String(q.data||"").match(/^vtx_(approve|reject)_(\d+)$/);if(!m){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Неизвестная команда"});return}
+  const action=m[1],id=m[2];const found=await pool.query("SELECT r.*,u.display_name,u.email FROM demo_requests r JOIN users u ON u.id=r.user_id WHERE r.id=$1",[id]);if(!found.rowCount){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Заявка не найдена",show_alert:true});return}
+  const item=found.rows[0];if(item.status!=="pending"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Заявка уже обработана",show_alert:true});return}
+  if(action==="reject"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Укажите причину отказа"});await telegramCall("sendMessage",{chat_id:chatId,text:"Напишите причину отклонения заявки #"+id+". Ответьте на это сообщение.",reply_markup:{force_reply:true,selective:true}});return}
+  await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Проверяю заявку…"});
+  await telegramCall("sendMessage",{chat_id:chatId,text:"Подтвердите: вы лично проверили в TRONSCAN, что транзакция подтверждена, токен — USDT TRC-20, получатель — адрес VANTEXPAY, сумма соответствует заявке #"+id+"?",reply_markup:{inline_keyboard:[[{text:"Подтверждаю проверку — зачислить",callback_data:"vtx_confirm_"+id}],[{text:"Отмена",callback_data:"vtx_cancel_"+id}]]}});
+  return;
+ }
+ if(update.message?.reply_to_message){const fromId=String(update.message.from?.id||"");if(fromId!==adminId)return;const prompt=String(update.message.reply_to_message.text||"").match(/заявки #(\d+)/i);if(prompt){const id=prompt[1],note=String(update.message.text||"").trim().slice(0,500);if(!note){await telegramCall("sendMessage",{chat_id:update.message.chat.id,text:"Причина не может быть пустой."});return}const result=await pool.query("UPDATE demo_requests SET status='rejected',admin_note=$1,reviewed_at=now() WHERE id=$2 AND status='pending' RETURNING id",[note,id]);await telegramCall("sendMessage",{chat_id:update.message.chat.id,text:result.rowCount?"Заявка #"+id+" отклонена. Причина сохранена и будет показана пользователю.":"Заявка уже обработана или не найдена."});return}}
+ if(update.callback_query){return}
+}
+async function handleTelegramConfirm(update){const q=update.callback_query;if(!q)return false;const adminId=String(process.env.ADMIN_TELEGRAM_ID||"");if(String(q.from?.id||"")!==adminId)return false;const m=String(q.data||"").match(/^vtx_(confirm|cancel)_(\d+)$/);if(!m)return false;const id=m[2];if(m[1]==="cancel"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Отменено"});return true}
+ const client=await pool.connect();try{await client.query("BEGIN");const found=await client.query("SELECT * FROM demo_requests WHERE id=$1 FOR UPDATE",[id]);if(!found.rowCount||found.rows[0].status!=="pending"){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Заявка уже обработана",show_alert:true});return true}const r=found.rows[0];if(r.kind!=="deposit"||!/^[a-fA-F0-9]{64}$/.test(r.txid||"")){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Некорректная заявка",show_alert:true});return true}const col=r.purpose==="insurance"?"insurance_balance":"working_balance";await client.query("UPDATE users SET "+col+"="+col+"+$1 WHERE id=$2",[r.amount,r.user_id]);await client.query("UPDATE demo_requests SET status='approved',admin_note='TXID проверен администратором в TRONSCAN',reviewed_at=now() WHERE id=$1",[id]);await client.query("COMMIT");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Зачислено"});await telegramCall("sendMessage",{chat_id:q.message.chat.id,text:"✅ Заявка #"+id+" одобрена. Баланс пользователя обновлён."});}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}return true}
+app.post("/telegram/webhook",async(req,res)=>{if(req.get("x-telegram-bot-api-secret-token")!==telegramSecret())return res.sendStatus(403);res.sendStatus(200);try{if(req.body?.callback_query&&await handleTelegramConfirm(req.body))return;await handleTelegramUpdate(req.body||{})}catch(e){console.error("Telegram update error:",e.message)}});
+async function setupTelegramWebhook(){if(!process.env.TELEGRAM_BOT_TOKEN||!process.env.ADMIN_TELEGRAM_ID)return;const url="https://nexo-pay-api.onrender.com/telegram/webhook";try{await telegramCall("setWebhook",{url,secret_token:telegramSecret(),allowed_updates:["message","callback_query"],drop_pending_updates:false});console.log("Telegram webhook configured")}catch(e){console.error("Telegram webhook setup failed:",e.message)}}
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"Внутренняя ошибка сервера"})});
-migrate().then(()=>app.listen(PORT,"0.0.0.0",()=>console.log("NEXO PAY API listening on "+PORT))).catch(e=>{console.error("Database migration failed",e);process.exit(1)});
+migrate().then(()=>{app.listen(PORT,"0.0.0.0",()=>{console.log("VANTEXPAY API listening on "+PORT);setupTelegramWebhook()})}).catch(e=>{console.error("Database migration failed",e);process.exit(1)});
