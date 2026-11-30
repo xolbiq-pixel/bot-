@@ -249,6 +249,173 @@ body:after{width:320px;height:320px;bottom:8%;left:-185px;background:radial-grad
 @media(max-width:600px){.home-balance-reference{background:radial-gradient(ellipse at 88% 12%,#603e9a88 0%,transparent 42%),radial-gradient(ellipse at 5% 100%,#8d482d55 0%,transparent 48%),linear-gradient(135deg,#1b1b2b 0%,#171626 52%,#24192b 100%)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 
+
+/* VANTEXPAY — FORGE / brutal industrial edition */
+:root{
+ color-scheme:dark;
+ --bg:#090b0b;--panel:#151918;--panel2:#1d2320;--line:#343c36;
+ --muted:#9aa49b;--white:#f3f5ef;--mint:#c8ff32;--blue:#c8ff32;--red:#ff7139;
+}
+html{background:#090b0b;scroll-behavior:smooth}
+body{
+ color:#f3f5ef;overflow-x:hidden;
+ background:
+  linear-gradient(90deg,#ffffff05 1px,transparent 1px) 0 0/34px 34px,
+  linear-gradient(#ffffff05 1px,transparent 1px) 0 0/34px 34px,
+  radial-gradient(ellipse at 88% 0%,#35432355 0%,transparent 38%),
+  linear-gradient(145deg,#090b0b 0%,#111614 55%,#0b0e0c 100%);
+}
+body:before,body:after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:0;filter:blur(0);opacity:.35}
+body:before{width:280px;height:280px;top:-150px;right:-90px;background:radial-gradient(circle,#c8ff3240 0%,transparent 70%);animation:forgeDrift 16s ease-in-out infinite alternate}
+body:after{width:240px;height:240px;bottom:6%;left:-150px;background:radial-gradient(circle,#ff713933 0%,transparent 70%);animation:forgeDrift 20s ease-in-out infinite alternate-reverse}
+.shell{background:transparent;position:relative;isolation:isolate}
+.head{padding:8px 0 15px}
+.brand,.entry-brand{color:#f3f5ef;letter-spacing:-1.5px;font-weight:1000;text-transform:uppercase}
+.logo,.avatar{
+ background:linear-gradient(145deg,#d7ff65,#a4dc18 62%,#759e10);
+ color:#11150e;border:1px solid #efffb2;box-shadow:0 0 0 4px #c8ff3212,0 8px 25px #0009;
+ border-radius:14px;
+}
+.head button,.round{
+ background:linear-gradient(145deg,#202723,#111613);color:#f3f5ef;
+ border:1px solid #4a554d;border-radius:12px;box-shadow:4px 4px 0 #050706;
+ transition:transform .16s,border-color .16s,box-shadow .16s;
+}
+.head button:active,.round:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #050706}
+#authbar{border-bottom:1px solid #3a443d}
+#authbar button{color:#c8ff32;font-weight:950;text-transform:uppercase;letter-spacing:.04em}
+.muted,.info .muted{color:#9aa49b}
+.profile{color:#f3f5ef}
+.title,.deals-heading .title{color:#f3f5ef;font-weight:1000;letter-spacing:-1.2px}
+.pill,.request-tag{
+ border:1px solid #718d2d;background:#20291a;color:#d7ff79;
+ border-radius:7px;font-weight:950;letter-spacing:.06em;text-transform:uppercase;
+}
+.vip-client-icon{border-color:#b18a35!important;background:#292216!important;color:#ffd477!important;border-radius:6px!important}
+.balance,.card,.request,.tile,.stat,.item{
+ color:#f3f5ef;border:1px solid #3a443d;
+ background:linear-gradient(145deg,#1b211e 0%,#121714 72%,#1a201c 100%);
+ box-shadow:7px 7px 0 #050706, inset 0 1px #ffffff0a;
+ border-radius:13px;transition:transform .18s,border-color .18s,box-shadow .18s;
+}
+.card,.balance{padding:19px}
+.home-balance-reference{
+ background:
+  linear-gradient(115deg,transparent 0 48%,#c8ff320b 48% 49%,transparent 49%),
+  radial-gradient(ellipse at 100% 0%,#c8ff3222 0%,transparent 42%),
+  linear-gradient(135deg,#252d27 0%,#151b17 54%,#0d110f 100%);
+ border:1px solid #718d43;border-radius:15px;
+ box-shadow:8px 8px 0 #050706,0 0 32px #c8ff3210;
+ overflow:hidden;position:relative;isolation:isolate;
+}
+.home-balance-reference:before{
+ content:"VANTEXPAY // ASSET CONTROL";position:absolute;right:16px;top:14px;
+ color:#c8ff3240;font-size:9px;font-weight:1000;letter-spacing:.18em;pointer-events:none;
+}
+.home-balance-reference:after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(105deg,transparent 35%,#c8ff3210 50%,transparent 65%);
+ transform:translateX(-120%);animation:forgeSweep 7s ease-in-out infinite;
+}
+.home-balance-reference .coin{background:#0c100de0;border:1px solid #657b3d;color:#f3f5ef;border-radius:7px}
+.home-balance-reference .network-label,.home-balance-meta{color:#aab5a8}
+.home-balance-reference .big{
+ color:#d9ff82;text-shadow:0 0 28px #c8ff3233;
+ font-weight:1000;letter-spacing:-.065em;
+}
+.home-balance-meta b{color:#f3f5ef}
+.coin{background:#202820;border:1px solid #536344;color:#f3f5ef;border-radius:7px}
+.tether{background:#c8ff32;color:#10150b;border-radius:6px;box-shadow:0 0 18px #c8ff3230}
+.big{color:#f3f5ef}
+.balmeta,.balfoot{color:#9aa49b}
+.actions{gap:9px}
+.act{color:#e8eee5;font-weight:900;text-transform:uppercase;letter-spacing:.01em}
+.act:active{transform:translateY(3px)}
+.ico,.tile .symbol{
+ background:linear-gradient(145deg,#d7ff65,#a4dc18 70%,#789c16);
+ color:#11150e;border:1px solid #eaffad;border-radius:13px;
+ box-shadow:5px 5px 0 #050706,0 0 22px #c8ff321b;
+}
+.ico svg,.tile .symbol svg{stroke:#11150e}
+.request{background:linear-gradient(110deg,#222a24,#151b17);cursor:pointer;border-color:#627d3a}
+.swapicon svg{stroke:#c8ff32}
+.tiles{gap:10px}
+.tile{background:linear-gradient(145deg,#202722,#141a16);color:#f3f5ef}
+.tile small{color:#9aa49b}
+.stat{background:#171e19}
+.stat strong{color:#d7ff79}
+.field label{color:#b9c3b9;font-weight:850;text-transform:uppercase;font-size:11px;letter-spacing:.08em}
+.field input,.field select,.field textarea{
+ background:#0c110e;border:1px solid #465248;color:#f3f5ef;
+ border-radius:9px;box-shadow:inset 0 2px 5px #0008;
+}
+.field input:focus,.field textarea:focus{border-color:#c8ff32;box-shadow:0 0 0 3px #c8ff3220}
+.btn,.deal-take{
+ background:linear-gradient(100deg,#d7ff65 0%,#b5ed36 70%,#91c51b 100%);
+ color:#10150b;border:1px solid #edffb8;border-radius:9px;
+ box-shadow:5px 5px 0 #050706;font-weight:1000;text-transform:uppercase;letter-spacing:.04em;
+ transition:transform .16s,filter .16s,box-shadow .16s;
+}
+.btn:active,.deal-take:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #050706;filter:brightness(.96)}
+.outline{background:#202722;color:#e7eee6;border:1px solid #4a554d;border-radius:9px}
+.tabs button{background:#171e19;border:1px solid #3a443d;color:#aab5aa;border-radius:8px}
+.tabs button.on{background:#2a351f;border-color:#91b936;color:#d7ff79}
+.item{background:linear-gradient(145deg,#1b211e,#121714)}
+.status{background:#302719;color:#ffd18b;border:1px solid #765b2c;border-radius:6px}
+.addressbox{border:1px solid #637c3c;background:#1a2118;border-radius:10px}
+.address{color:#d7ff79}
+.copyrow button{border:1px solid #617c39;background:#29351e;color:#d7ff79;border-radius:8px}
+.notice{border:1px solid #465248;background:#1a211c;color:#bdc8bc;border-radius:9px}
+.chat .bubble{background:#1b211d;border:1px solid #3c473e;color:#f3f5ef;border-radius:12px}
+.chat .bubble.mine{background:#26311d;border-color:#617c39;color:#e8f6d5}
+.bubble small{color:#9aa49b}
+.bottom{
+ background:#0e1310f2;border:1px solid #465248;border-radius:18px;
+ box-shadow:0 12px 0 #050706,0 20px 38px #000a;backdrop-filter:blur(20px);
+}
+.bottom button{color:#7e8a80;font-weight:900}
+.bottom button.active{color:#d7ff79}
+.bottom button.active i{
+ background:linear-gradient(145deg,#d7ff65,#a4dc18);color:#11150e;
+ border:1px solid #eaffad;border-radius:10px;box-shadow:3px 3px 0 #050706;
+}
+.deal-active{background:#1e3020;color:#b8f46a;border-radius:6px}
+.deal-progress div{color:#c8ff32}
+.deal-progress i{background:linear-gradient(90deg,#c8ff32,#ff7139)}
+.deal-progress div:last-child{color:#e7eee6}
+.deal-tabs button,.deal-filters button{border:1px solid #3a443d;background:#171e19;color:#aab5aa;border-radius:8px}
+.deal-tabs button.selected,.deal-filters button.selected{background:#29351e;border-color:#8eae43;color:#d7ff79}
+.deal-balance{color:#9aa49b}.deal-balance b{color:#f3f5ef}
+.deal-demo-note{color:#929e93}
+.deal-card{background:linear-gradient(145deg,#202722,#141a16);border:1px solid #3c473e;border-radius:12px;box-shadow:5px 5px 0 #050706}
+.deal-rub,.deal-usdt{color:#f3f5ef}.deal-method,.deal-usdt-label{color:#9aa49b}
+.deal-state{background:#302719;color:#ffd18b;border-radius:6px}
+.deal-vip{background:#382c18;color:#ffd477;border-radius:5px}
+.modalback{background:#050706d9;backdrop-filter:blur(9px)}
+.modal{background:linear-gradient(145deg,#202722,#111713);color:#f3f5ef;border:1px solid #4b584d;border-radius:16px;box-shadow:0 -18px 60px #000b}
+.toast{background:#20291d;color:#efffd3;border:1px solid #829d49;box-shadow:0 12px 30px #000a;border-radius:9px}
+.entry-gate{
+ background:linear-gradient(90deg,#ffffff05 1px,transparent 1px) 0 0/34px 34px,
+ linear-gradient(#ffffff05 1px,transparent 1px) 0 0/34px 34px,
+ radial-gradient(ellipse at 85% 10%,#35432355 0%,transparent 44%),#090b0b;
+}
+.entry-card{background:linear-gradient(145deg,#202722,#111713);border:1px solid #4b584d;border-radius:16px;box-shadow:9px 9px 0 #050706,0 25px 65px #000b;color:#f3f5ef}
+.entry-brand{color:#f3f5ef}
+.entry-card .muted,.entry-foot,#authstate{color:#9aa49b}
+@keyframes forgeDrift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(24px,30px,0) scale(1.18)}}
+@keyframes forgeSweep{0%,68%,100%{transform:translateX(-120%)}82%{transform:translateX(120%)}}
+@keyframes forgeEnter{from{opacity:0;transform:translateY(12px);filter:contrast(.7)}to{opacity:1;transform:translateY(0);filter:contrast(1)}}
+.page.active{animation:forgeEnter .38s cubic-bezier(.2,.8,.2,1)}
+@media(hover:hover){
+ .tile:hover,.request:hover,.item:hover{transform:translate(-2px,-2px);border-color:#9dc83c;box-shadow:9px 9px 0 #050706,0 0 22px #c8ff3212}
+ .btn:hover,.deal-take:hover{filter:brightness(1.08);box-shadow:7px 7px 0 #050706,0 0 24px #c8ff3220}
+}
+@media(max-width:600px){
+ .home-balance-reference{background:radial-gradient(ellipse at 100% 0%,#c8ff3222 0%,transparent 42%),linear-gradient(135deg,#252d27,#151b17 60%,#0d110f)}
+ .bottom{box-shadow:0 8px 0 #050706,0 16px 32px #000a}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
 </style></head>
 <body><div id="entryRoot"><div class="entry-gate"><div class="entry-card"><div class="entry-brand"><span class="logo">V</span><span>VANTEX<span class="muted">PAY</span></span></div><div class="entry-title">Добро пожаловать</div><p class="muted">Создайте аккаунт или войдите, чтобы открыть личный кабинет VANTEXPAY.</p><div class="tabs"><button id="entryLoginTab" onclick="renderEntry('login')">Войти</button><button id="entryRegisterTab" class="on" onclick="renderEntry('register')">Регистрация</button></div><div id="entryFields"></div><div id="entryError" class="entry-error"></div><div class="entry-foot">Защищённый доступ к вашему личному кабинету</div></div></div></div><main class="shell">
 <header class="head"><div class="brand"><span class="logo">V</span><span>VANTEX<span class="muted">PAY</span></span></div><button aria-label="Аккаунт" onclick="accountAction()">⚙</button></header>
