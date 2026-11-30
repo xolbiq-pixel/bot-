@@ -595,7 +595,8 @@ body:after{width:250px;height:250px;bottom:8%;left:-180px;background:#28558b;ani
 .turnover-source{font-size:9px;letter-spacing:.13em;color:#6682a6}
 .turnover-chart{height:190px;display:flex;align-items:flex-end;justify-content:space-around;gap:12px;padding:14px 6px 0;overflow:visible}.turnover-bar-wrap{height:100%;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px;min-width:0}.turnover-bar-value{font-size:10px;color:#91a9c7;font-weight:800;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.turnover-bar{width:min(54px,65%);min-height:3px;border-radius:9px 9px 3px 3px;background:linear-gradient(180deg,#b9d8ff,#4e87df);box-shadow:0 0 20px #4e87df33;transition:height .35s ease,filter .2s}.turnover-bar.selected{background:linear-gradient(180deg,#e1efff,#6fa7ff);filter:drop-shadow(0 0 9px #6fa7ff77)}.turnover-bar-wrap span{font-size:11px;color:#8395ae;font-weight:800}\n@media(max-width:390px){.turnover-card{padding:20px 16px 16px}.turnover-periods button{padding:8px}.turnover-chart{height:145px}}
 
-</style></head>
+</style><script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
 <body><div id="entryRoot"><div class="entry-gate"><div class="entry-card"><div class="entry-brand"><span class="logo">V</span><span>VANTEX<span class="muted">PAY</span></span></div><div class="entry-title">Добро пожаловать</div><p class="muted">Создайте аккаунт или войдите, чтобы открыть личный кабинет VANTEXPAY.</p><div class="tabs"><button id="entryLoginTab" onclick="renderEntry('login')">Войти</button><button id="entryRegisterTab" class="on" onclick="renderEntry('register')">Регистрация</button></div><div id="entryFields"></div><div id="entryError" class="entry-error"></div><div class="entry-foot">Защищённый доступ к вашему личному кабинету</div></div></div></div><main class="shell">
 <header class="head"><div class="brand"><span class="logo">V</span><span>VANTEX<span class="muted">PAY</span></span></div><button aria-label="Аккаунт" onclick="accountAction()">⚙</button></header>
 <div id="authbar"><span id="authstate" class="muted">Войдите или создайте аккаунт</span><button id="authbutton" onclick="openAuth()">Войти</button></div>
@@ -693,4 +694,7 @@ async function loadMessages(){try{const d=await api("/api/support/messages");ren
 function renderMessages(items){const el=document.getElementById("chat");el.innerHTML=items.map(m=>'<div class="bubble '+(m.sender_role==="admin"?"theirs":"mine")+'"><b>'+(m.sender_role==="admin"?"Поддержка":"Вы")+'</b><div>'+escapeHtml(m.body)+'</div><small>'+new Date(m.created_at).toLocaleString("ru-RU")+'</small></div>').join("")||'<div class="empty">Сообщений пока нет. Напишите нам, если нужна помощь.</div>'}
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 updateProfile();renderRequests();renderHistory();renderTurnover();demoOrders=createDealOrders();renderDealBoard();setInterval(updateDealStatuses,15000);if(token){hideEntry();refreshData()}else showEntry();setInterval(()=>{if(token){loadMessages();loadRequests();api("/api/me").then(d=>{currentUser=d.user;updateProfile();refreshAdminQueue()}).catch(()=>{})}},10000);
-</script></body></html>
+</script><script>
+if (window.Telegram?.WebApp) { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); }
+</script>
+</body></html>
