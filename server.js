@@ -84,8 +84,8 @@ async function migrate() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS working_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS insurance_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS reserved_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
-    UPDATE demo_requests SET status='pending' WHERE status='demo_pending';
     ALTER TABLE demo_requests DROP CONSTRAINT IF EXISTS demo_requests_status_check;
+    UPDATE demo_requests SET status='pending' WHERE status='demo_pending';
     ALTER TABLE demo_requests ALTER COLUMN status SET DEFAULT 'pending';
     ALTER TABLE demo_requests ADD CONSTRAINT demo_requests_status_check CHECK (status IN ('pending','approved','rejected','completed','cancelled'));
     ALTER TABLE demo_requests ADD COLUMN IF NOT EXISTS purpose TEXT NOT NULL DEFAULT 'working';
