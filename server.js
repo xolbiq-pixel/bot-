@@ -84,6 +84,7 @@ async function migrate() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS insurance_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
     UPDATE demo_requests SET status='pending' WHERE status='demo_pending';
     ALTER TABLE demo_requests DROP CONSTRAINT IF EXISTS demo_requests_status_check;
+    ALTER TABLE demo_requests ALTER COLUMN status SET DEFAULT 'pending';
     ALTER TABLE demo_requests ADD CONSTRAINT demo_requests_status_check CHECK (status IN ('pending','approved','rejected','completed','cancelled'));
     ALTER TABLE demo_requests ADD COLUMN IF NOT EXISTS purpose TEXT NOT NULL DEFAULT 'working';
     ALTER TABLE demo_requests ADD COLUMN IF NOT EXISTS txid TEXT;
@@ -161,7 +162,7 @@ app.post("/api/requisites",auth,async(req,res,next)=>{
   }catch(e){next(e)}
 });
 app.delete("/api/requisites/:id",auth,async(req,res,next)=>{try{const q=await pool.query("DELETE FROM requisites WHERE id=$1 AND user_id=$2",[req.params.id,req.user.id]);res.json({deleted:q.rowCount===1})}catch(e){next(e)}});
-app.get("/api/requests",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,kind,amount,network,wallet_address,status,created_at FROM demo_requests WHERE user_id=$1 ORDER BY id DESC",[req.user.id]);res.json({items:q.rows})}catch(e){next(e)}});
+app.get("/api/requests",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,kind,purpose,amount,network,wallet_address,txid,status,admin_note,reviewed_at,created_at FROM demo_requests WHERE user_id=$1 ORDER BY id DESC",[req.user.id]);res.json({items:q.rows})}catch(e){next(e)}});
 app.post("/api/requests",auth,async(req,res,next)=>{
   try{
     const kind=req.body.kind,amount=Number(req.body.amount),network=cleanText(req.body.network,24),address=cleanText(req.body.walletAddress,160),purpose=req.body.purpose==="insurance"?"insurance":"working",txid=cleanText(req.body.txid,100);
@@ -309,6 +310,7 @@ async function handleTelegramUpdate(update){
   await telegramCall("sendMessage",{chat_id:chatId,text:"Подтвердите: вы лично проверили в TRONSCAN, что транзакция подтверждена, токен — USDT TRC-20, получатель — адрес VANTEXPAY, сумма соответствует заявке #"+id+"?",reply_markup:{inline_keyboard:[[{text:"Подтверждаю проверку — зачислить",callback_data:"vtx_confirm_"+id}],[{text:"Отмена",callback_data:"vtx_cancel_"+id}]]}});
   return;
  }
+ if(update.message?.text==="/start"){const fromId=String(update.message.from?.id||"");if(fromId===adminId)await telegramCall("sendMessage",{chat_id:update.message.chat.id,text:"VANTEXPAY · Панель администратора подключена. Новые заявки на пополнение будут приходить сюда. Используйте кнопки в карточке заявки для одобрения или отклонения."});return}
  if(update.message?.reply_to_message){const fromId=String(update.message.from?.id||"");if(fromId!==adminId)return;const prompt=String(update.message.reply_to_message.text||"").match(/заявки #(\d+)/i);if(prompt){const id=prompt[1],note=String(update.message.text||"").trim().slice(0,500);if(!note){await telegramCall("sendMessage",{chat_id:update.message.chat.id,text:"Причина не может быть пустой."});return}const result=await pool.query("UPDATE demo_requests SET status='rejected',admin_note=$1,reviewed_at=now() WHERE id=$2 AND status='pending' RETURNING id",[note,id]);await telegramCall("sendMessage",{chat_id:update.message.chat.id,text:result.rowCount?"Заявка #"+id+" отклонена. Причина сохранена и будет показана пользователю.":"Заявка уже обработана или не найдена."});return}}
  if(update.callback_query){return}
 }
