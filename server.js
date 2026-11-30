@@ -29,7 +29,7 @@ app.use("/api/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 30 }));
 app.use("/api", rateLimit({ windowMs: 60 * 1000, limit: 120 }));
 
 async function migrate() {
-  await pool.query(\`
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
       id BIGSERIAL PRIMARY KEY,
       email TEXT UNIQUE NOT NULL,
@@ -72,7 +72,7 @@ async function migrate() {
     CREATE INDEX IF NOT EXISTS requisites_user_idx ON requisites(user_id);
     CREATE INDEX IF NOT EXISTS demo_requests_user_idx ON demo_requests(user_id);
     CREATE INDEX IF NOT EXISTS support_messages_user_idx ON support_messages(user_id);
-  \`);
+  `);
 }
 
 function hashToken(token) { return crypto.createHash("sha256").update(token).digest("hex"); }
