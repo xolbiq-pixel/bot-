@@ -325,8 +325,8 @@ async function notifyTelegramNewUser(user){
 async function notifyTelegramSupportMessage(item,user){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"").trim();
  if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)throw new Error("Не настроены ADMIN_TELEGRAM_ID_2 или TELEGRAM_BOT_TOKEN_2");
- const text="💬 Новое сообщение в поддержку VANTEXPAY\\n\\nUID: "+user.id+"\\nИмя: "+(user.display_name||"Без имени")+"\\nEmail: "+(user.email||"не указан")+"\\n\\nСообщение:\\n"+item.body+"\\n\\nОтветить пользователю можно в админ-панели.";
- await telegramCall("sendMessage",{chat_id:adminId,text,disable_web_page_preview:true});
+ const text="💬 Новое сообщение в поддержку VANTEXPAY\\n\\nUID: "+user.id+"\\nИмя: "+(user.display_name||"Без имени")+"\\nEmail: "+(user.email||"не указан")+"\\n\\nСообщение:\\n"+item.body;
+ await telegramCall("sendMessage",{chat_id:adminId,text,disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:"↩️ Ответить",callback_data:"vtx_support_reply_"+user.id}],[{text:"👤 Профиль пользователя",callback_data:"vtx_support_user_"+user.id}]]}});
 }
 async function notifyTelegramDeposit(item,user){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;
@@ -346,6 +346,16 @@ async function handleTelegramUpdate(update){
  if(update.callback_query){
   const q=update.callback_query,chatId=q.message?.chat?.id,fromId=String(q.from?.id||"");
   if(fromId!==adminId){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Нет доступа",show_alert:true});return}
+  const supportReply=String(q.data||"").match(/^vtx_support_reply_(\\d+)$/);
+  if(supportReply){
+   const uid=supportReply[1],user=await pool.query("SELECT id FROM users WHERE id=$1",[supportReply[1]]);
+   if(!user.rowCount){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Пользователь не найден",show_alert:true});return}
+   await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Напишите ответ"});
+   await telegramCall("sendMessage",{chat_id:chatId,text:"✍️ Напишите ответ пользователю UID "+uid+". Ответ сохранится в переписке поддержки на сайте.",reply_markup:{force_reply:true,selective:true}});
+   return;
+  }
+  const supportUser=String(q.data||"").match(/^vtx_support_user_(\\d+)$/);
+  if(supportUser){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramCall("sendMessage",{chat_id:chatId,text:"Карточка пользователя: /user "+supportUser[1]});return}
   const stats=String(q.data||"").match(/^vtx_stats_(7|14|30)$/);
   if(stats){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramStats(chatId,Number(stats[1]));return}
   const withdrawal=String(q.data||"").match(/^vtx_withdraw_(\d+)$/);
@@ -374,7 +384,21 @@ async function handleTelegramUpdate(update){
  if(fromId!==adminId)return;
  const chat=update.message.chat.id,t=String(update.message.text||"").trim();
  if(!t)return;
- const command=t.split(/\s+/)[0].split("@")[0].toLowerCase();
+ if(update.message.reply_to_message){
+  const prompt=String(update.message.reply_to_message.text||"").match(/ответ пользователю UID (\\d+)/i);
+  if(prompt){
+   const uid=prompt[1],body=cleanText(t,2000);
+   if(!body){await telegramCall("sendMessage",{chat_id:chat,text:"Введите текст ответа."});return}
+   const user=await pool.query("SELECT id,telegram_id FROM users WHERE id=$1",[uid]);
+   if(!user.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"Пользователь не найден."});return}
+   await pool.query("INSERT INTO support_messages(user_id,body,sender_role,is_read) VALUES($1,$2,'admin',true)",[uid,body]);
+   let delivered=false;
+   if(user.rows[0].telegram_id){try{await telegramCall("sendMessage",{chat_id:String(user.rows[0].telegram_id),text:"💬 Ответ поддержки VANTEXPAY:\\n\\n"+body});delivered=true}catch(e){console.error("Telegram user support delivery failed:",e.message)}}
+   await telegramCall("sendMessage",{chat_id:chat,text:"✅ Ответ сохранён в переписке поддержки. UID: "+uid+(delivered?"\\nУведомление отправлено пользователю в Telegram.":"\\nУ пользователя не привязан Telegram — ответ будет виден в личном кабинете на сайте.")});
+   return;
+  }
+ }
+ const command=t.split(/\\s+/)[0].split("@")[0].toLowerCase();
  if(command==="/start"||command==="/help"||command==="/menu"){
   await telegramCall("sendMessage",{chat_id:chat,text:telegramAdminHelp()});return;
  }
