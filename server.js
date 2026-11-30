@@ -175,7 +175,10 @@ app.post("/api/requests",auth,async(req,res,next)=>{
     const q=await pool.query("INSERT INTO demo_requests(user_id,kind,amount,network,wallet_address,purpose,txid,status) VALUES($1,$2,$3,$4,$5,$6,$7,'pending') RETURNING id,kind,amount,network,wallet_address,purpose,txid,status,created_at",[req.user.id,kind,amount,network,address||null,purpose,txid||null]);
     notifyTelegramDeposit(q.rows[0],req.user).catch(err=>console.error("Telegram notification failed:",err.message));
     res.status(201).json({item:q.rows[0],notice:"Заявка создана. Ожидайте проверки администратором."});
-  }catch(e){next(e)}
+  }catch(e){
+    if(e.code==="23505"&&e.constraint==="demo_requests_txid_unique")return res.status(409).json({error:"Этот TXID уже использован в другой заявке. Один перевод можно подтвердить только один раз."});
+    next(e)
+  }
 });
 
 function safeEqual(a,b){const aa=Buffer.from(String(a)),bb=Buffer.from(String(b));return aa.length===bb.length&&crypto.timingSafeEqual(aa,bb)}
