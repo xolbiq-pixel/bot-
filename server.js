@@ -298,7 +298,7 @@ app.post("/api/admin/support/:userId",auth,adminAuth,async(req,res,next)=>{
   }catch(e){next(e)}
 });
 app.get("/api/me",auth,async(req,res,next)=>{
-  try{const q=await pool.query("SELECT id,email,display_name,role,working_balance,insurance_balance FROM users WHERE id=$1",[req.user.id]);res.json({user:q.rows[0]})}catch(e){next(e)}
+  try{const q=await pool.query("SELECT id,email,display_name,role,working_balance,insurance_balance,reserved_balance,(insurance_balance >= 1500) AS is_vip FROM users WHERE id=$1",[req.user.id]);res.json({user:q.rows[0]})}catch(e){next(e)}
 });
 app.get("/api/support/messages",auth,async(req,res,next)=>{
   try{
