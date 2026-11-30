@@ -40,6 +40,7 @@ async function migrate() {
       telegram_id BIGINT UNIQUE,
       working_balance NUMERIC(18,2) NOT NULL DEFAULT 0 CHECK (working_balance >= 0),
       insurance_balance NUMERIC(18,2) NOT NULL DEFAULT 0 CHECK (insurance_balance >= 0),
+      reserved_balance NUMERIC(18,2) NOT NULL DEFAULT 0 CHECK (reserved_balance >= 0),
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
     CREATE TABLE IF NOT EXISTS sessions (
@@ -82,6 +83,7 @@ async function migrate() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_id BIGINT UNIQUE;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS working_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS insurance_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS reserved_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
     UPDATE demo_requests SET status='pending' WHERE status='demo_pending';
     ALTER TABLE demo_requests DROP CONSTRAINT IF EXISTS demo_requests_status_check;
     ALTER TABLE demo_requests ALTER COLUMN status SET DEFAULT 'pending';
@@ -150,7 +152,7 @@ app.post("/api/auth/login", async (req,res,next) => {
   } catch(e) { next(e); }
 });
 app.post("/api/auth/logout",auth,async(req,res,next)=>{try{await pool.query("DELETE FROM sessions WHERE token_hash=$1",[req.tokenHash]);res.json({ok:true})}catch(e){next(e)}});
-app.get("/api/me",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,email,display_name,role,working_balance,insurance_balance FROM users WHERE id=$1",[req.user.id]);res.json({user:q.rows[0]})}catch(e){next(e)}});
+app.get("/api/me",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,email,display_name,role,working_balance,insurance_balance,reserved_balance FROM users WHERE id=$1",[req.user.id]);res.json({user:q.rows[0]})}catch(e){next(e)}});
 app.get("/api/requisites",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,holder,bank,number_masked,created_at FROM requisites WHERE user_id=$1 ORDER BY id DESC",[req.user.id]);res.json({items:q.rows})}catch(e){next(e)}});
 app.post("/api/requisites",auth,async(req,res,next)=>{
   try{
