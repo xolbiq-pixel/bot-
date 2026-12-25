@@ -466,6 +466,14 @@ async function handleTelegramUpdate(update){
    if(publicAction==="vtx_public_help"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramCall("sendMessage",{chat_id:chatId,text:"💬 Поддержка сервис\nОткройте приложение и перейдите в раздел поддержки, чтобы написать нам."});return}
    await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Нет доступа",show_alert:true});return;
   }
+  const adminUser=String(q.data||"").match(/^vtx_admin_user_(\d+)$/);
+  if(adminUser){
+   const u=await pool.query("SELECT id,display_name,email,working_balance,insurance_balance,reserved_balance,is_blocked FROM users WHERE id=$1 AND role='user' AND is_deleted=false",[Number(adminUser[1])]);
+   if(!u.rowCount){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Пользователь не найден",show_alert:true});return}
+   const v=u.rows[0];await telegramCall("answerCallbackQuery",{callback_query_id:q.id});
+   await telegramCall("sendMessage",{chat_id:chatId,text:"👤 Пользователь: "+v.display_name+"\nUID: "+v.id+"\nEmail: "+v.email+"\nСтатус: "+(v.is_blocked?"Заблокирован":"Активен")+"\n\nРабочий баланс: "+v.working_balance+" USDT\nСтраховой депозит: "+v.insurance_balance+" USDT\nРезерв: "+v.reserved_balance+" USDT",reply_markup:{inline_keyboard:[[...(v.is_blocked?[{text:"🔓 Разблокировать",callback_data:"vtx_user_unblock_"+v.id}]:[{text:"🔒 Заблокировать",callback_data:"vtx_user_block_"+v.id}])]]}});
+   return;
+  }
   const blockAction=String(q.data||"").match(/^vtx_user_(block|unblock)_(\d+)$/);
   if(blockAction){
    const uid=Number(blockAction[2]),blocked=blockAction[1]==="block";
