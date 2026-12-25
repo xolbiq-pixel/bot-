@@ -97,6 +97,7 @@ async function migrate() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_username TEXT;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS is_blocked BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS approval_status TEXT NOT NULL DEFAULT 'approved' CHECK (approval_status IN ('pending','approved','rejected'));
     CREATE INDEX IF NOT EXISTS users_telegram_username_idx ON users(lower(telegram_username));
     ALTER TABLE users ADD COLUMN IF NOT EXISTS working_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS insurance_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
@@ -134,11 +135,12 @@ async function auth(req, res, next) {
   if (!raw) return res.status(401).json({ error: "Нужна авторизация" });
   try {
     const q = await pool.query(
-      "SELECT u.id,u.email,u.display_name,u.role,u.is_blocked,u.is_deleted FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()",
+      "SELECT u.id,u.email,u.display_name,u.role,u.is_blocked,u.is_deleted,u.approval_status FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()",
       [hashToken(raw)]
     );
     if (!q.rowCount) return res.status(401).json({ error: "Сессия истекла" });
-    if (q.rows[0].is_blocked) return res.status(403).json({ error: "Доступ к VANTEXPAY заблокирован администратором" });
+    if (q.rows[0].approval_status === "pending") return res.status(403).json({ error: "Регистрация ожидает одобрения администратора" });
+    if (q.rows[0].approval_status === "rejected" || q.rows[0].is_blocked) return res.status(403).json({ error: "Доступ к VANTEXPAY закрыт администратором" });
     if (q.rows[0].is_deleted) return res.status(401).json({ error: "Аккаунт деактивирован" });
     req.user = q.rows[0]; req.tokenHash = hashToken(raw); next();
   } catch (e) { next(e); }
@@ -157,19 +159,18 @@ app.post("/api/auth/register", async (req,res,next) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length<10 || !name)
       return res.status(400).json({error:"Укажите имя, корректный email и пароль от 10 символов"});
     const passHash=await bcrypt.hash(password,12);
-    const q=await pool.query("INSERT INTO users(email,display_name,password_hash) VALUES($1,$2,$3) RETURNING id,email,display_name,role",[email,name,passHash]);
-    const token=crypto.randomBytes(32).toString("base64url");
-    await pool.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '30 days')",[hashToken(token),q.rows[0].id]);
+    const q=await pool.query("INSERT INTO users(email,display_name,password_hash,approval_status) VALUES($1,$2,$3,'pending') RETURNING id,email,display_name,role,approval_status",[email,name,passHash]);
     notifyTelegramNewUser(q.rows[0]).catch(err=>console.error("Telegram new-user notification failed:",err.message));
-    res.status(201).json({user:q.rows[0],token});
+    res.status(201).json({user:q.rows[0],pendingApproval:true,message:"Регистрация отправлена администратору. Доступ откроется после одобрения."});
   } catch(e) { if(e.code==="23505") return res.status(409).json({error:"Этот email уже зарегистрирован"}); next(e); }
 });
 app.post("/api/auth/login", async (req,res,next) => {
   try {
     const email=cleanText(req.body.email,254).toLowerCase(), password=typeof req.body.password==="string"?req.body.password:"";
-    const q=await pool.query("SELECT id,email,display_name,role,password_hash,is_blocked,is_deleted FROM users WHERE email=$1",[email]);
+    const q=await pool.query("SELECT id,email,display_name,role,password_hash,is_blocked,is_deleted,approval_status FROM users WHERE email=$1",[email]);
     if(!q.rowCount || !(await bcrypt.compare(password,q.rows[0].password_hash))) return res.status(401).json({error:"Неверный email или пароль"});
-    if(q.rows[0].is_blocked) return res.status(403).json({error:"Доступ к VANTEXPAY заблокирован администратором"});
+    if(q.rows[0].approval_status==="pending") return res.status(403).json({error:"Ваша регистрация ещё ожидает одобрения администратора"});
+    if(q.rows[0].approval_status==="rejected"||q.rows[0].is_blocked) return res.status(403).json({error:"Ваша регистрация отклонена. Доступ к VANTEXPAY закрыт"});
     if(q.rows[0].is_deleted) return res.status(403).json({error:"Аккаунт деактивирован"});
     const u=q.rows[0], token=crypto.randomBytes(32).toString("base64url");
     await pool.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '30 days')",[hashToken(token),u.id]);
@@ -430,7 +431,7 @@ function telegramSecret(){return crypto.createHash("sha256").update((process.env
 async function telegramCall(method,payload){const token=process.env.TELEGRAM_BOT_TOKEN_2;if(!token)throw new Error("TELEGRAM_BOT_TOKEN_2 is not configured");const r=await fetch("https://api.telegram.org/bot"+token+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});const data=await r.json();if(!data.ok)throw new Error(data.description||"Telegram API error");return data.result}
 async function notifyTelegramNewUser(user){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;
- await telegramCall("sendMessage",{chat_id:adminId,text:"🆕 Новый пользователь VANTEXPAY\n\nUID: "+user.id+"\nИмя: "+user.display_name+"\nEmail: "+user.email+"\n\nКоманды:\n/user "+user.id+" — профиль и балансы\n/give "+user.id+" working 100 — рабочий баланс\n/give "+user.id+" insurance 100 — страховой депозит"});
+ await telegramCall("sendMessage",{chat_id:adminId,text:"🆕 Заявка на регистрацию VANTEXPAY\n\nUID: "+user.id+"\nИмя: "+user.display_name+"\nEmail: "+user.email+"\n\nПользователь не получит доступ, пока ты не примешь решение.",reply_markup:{inline_keyboard:[[{text:"✅ Одобрить",callback_data:"vtx_reg_approve_"+user.id},{text:"❌ Отклонить",callback_data:"vtx_reg_reject_"+user.id}]]}});
 }
 async function notifyTelegramSupportMessage(item,user){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"").trim();
@@ -464,7 +465,18 @@ async function handleTelegramUpdate(update){
    if(publicAction==="vtx_public_help"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramCall("sendMessage",{chat_id:chatId,text:"💬 Поддержка VANTEXPAY\nОткройте приложение и перейдите в раздел поддержки, чтобы написать нам."});return}
    await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Нет доступа",show_alert:true});return;
   }
-  const supportReply=String(q.data||"").match(/^vtx_support_reply_(\d+)$/);
+  const registration=String(q.data||"").match(/^vtx_reg_(approve|reject)_(\d+)$/);
+  if(registration){
+   const action=registration[1],uid=registration[2],client=await pool.connect();let result;
+   try{await client.query("BEGIN");const u=await client.query("SELECT id,display_name,email,approval_status FROM users WHERE id=$1 AND role='user' FOR UPDATE",[uid]);
+    if(!u.rowCount||u.rows[0].approval_status!=="pending"){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Заявка уже обработана",show_alert:true});return;}
+    if(action==="approve"){result=await client.query("UPDATE users SET approval_status='approved',is_blocked=false WHERE id=$1 RETURNING id",[uid]);}
+    else{result=await client.query("UPDATE users SET approval_status='rejected',is_blocked=true WHERE id=$1 RETURNING id",[uid]);await client.query("DELETE FROM sessions WHERE user_id=$1",[uid]);}
+    await client.query("COMMIT");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:action==="approve"?"Одобрено":"Отклонено"});
+    await telegramCall("sendMessage",{chat_id:chatId,text:action==="approve"?"✅ Регистрация одобрена. Пользователь UID "+uid+" теперь может войти.":"❌ Регистрация UID "+uid+" отклонена. Доступ закрыт."});
+   }catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}return;
+  }
+  const supportReply=String(q.data||"").match(/^vtx_support_reply_(\\d+)$/);
   if(supportReply){
    const uid=supportReply[1],user=await pool.query("SELECT id FROM users WHERE id=$1",[supportReply[1]]);
    if(!user.rowCount){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Пользователь не найден",show_alert:true});return}
