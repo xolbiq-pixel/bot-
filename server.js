@@ -466,14 +466,6 @@ async function handleTelegramUpdate(update){
    if(publicAction==="vtx_public_help"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramCall("sendMessage",{chat_id:chatId,text:"💬 Поддержка сервис\nОткройте приложение и перейдите в раздел поддержки, чтобы написать нам."});return}
    await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Нет доступа",show_alert:true});return;
   }
-  const adminUser=String(q.data||"").match(/^vtx_admin_user_(\d+)$/);
-  if(adminUser){
-   const u=await pool.query("SELECT id,display_name,email,working_balance,insurance_balance,reserved_balance,is_blocked FROM users WHERE id=$1 AND role='user' AND is_deleted=false",[Number(adminUser[1])]);
-   if(!u.rowCount){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Пользователь не найден",show_alert:true});return}
-   const v=u.rows[0];await telegramCall("answerCallbackQuery",{callback_query_id:q.id});
-   await telegramCall("sendMessage",{chat_id:chatId,text:"👤 Пользователь: "+v.display_name+"\nUID: "+v.id+"\nEmail: "+v.email+"\nСтатус: "+(v.is_blocked?"Заблокирован":"Активен")+"\n\nРабочий баланс: "+v.working_balance+" USDT\nСтраховой депозит: "+v.insurance_balance+" USDT\nРезерв: "+v.reserved_balance+" USDT",reply_markup:{inline_keyboard:[[...(v.is_blocked?[{text:"🔓 Разблокировать",callback_data:"vtx_user_unblock_"+v.id}]:[{text:"🔒 Заблокировать",callback_data:"vtx_user_block_"+v.id}])]]}});
-   return;
-  }
   const blockAction=String(q.data||"").match(/^vtx_user_(block|unblock)_(\d+)$/);
   if(blockAction){
    const uid=Number(blockAction[2]),blocked=blockAction[1]==="block";
@@ -506,7 +498,7 @@ async function handleTelegramUpdate(update){
   const supportUser=String(q.data||"").match(/^vtx_support_user_(\d+)$/);
   if(supportUser){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramCall("sendMessage",{chat_id:chatId,text:"Карточка пользователя: /user "+supportUser[1]});return}
   const adminUser=String(q.data||"").match(/^vtx_admin_user_(\d+)$/);
-  if(adminUser){const u=await pool.query("SELECT id,display_name,email,working_balance,insurance_balance,reserved_balance FROM users WHERE id=$1",[adminUser[1]]);await telegramCall("answerCallbackQuery",{callback_query_id:q.id});if(!u.rowCount){await telegramCall("sendMessage",{chat_id:chatId,text:"Пользователь не найден."});return;}const v=u.rows[0];await telegramCall("sendMessage",{chat_id:chatId,text:"👤 "+v.display_name+"\nUID: "+v.id+"\nEmail: "+v.email+"\n\nРабочий баланс: "+v.working_balance+" USDT\nСтраховой: "+v.insurance_balance+" USDT\nРезерв: "+v.reserved_balance+" USDT",reply_markup:{inline_keyboard:[[{text:"💳 Начислить рабочий",callback_data:"vtx_give_working_"+v.id},{text:"🛡 Начислить страховой",callback_data:"vtx_give_insurance_"+v.id}],[{text:"📈 Изменить оборот",callback_data:"vtx_set_turnover_"+v.id}]]}});return;}
+  if(adminUser){const u=await pool.query("SELECT id,display_name,email,working_balance,insurance_balance,reserved_balance,is_blocked FROM users WHERE id=$1 AND role='user' AND is_deleted=false",[adminUser[1]]);await telegramCall("answerCallbackQuery",{callback_query_id:q.id});if(!u.rowCount){await telegramCall("sendMessage",{chat_id:chatId,text:"Пользователь не найден."});return;}const v=u.rows[0];await telegramCall("sendMessage",{chat_id:chatId,text:"👤 "+v.display_name+"\nUID: "+v.id+"\nEmail: "+v.email+"\nСтатус: "+(v.is_blocked?"Заблокирован":"Активен")+"\n\nРабочий баланс: "+v.working_balance+" USDT\nСтраховой: "+v.insurance_balance+" USDT\nРезерв: "+v.reserved_balance+" USDT",reply_markup:{inline_keyboard:[[{text:v.is_blocked?"🔓 Разблокировать":"🔒 Заблокировать",callback_data:"vtx_user_"+(v.is_blocked?"unblock":"block")+"_"+v.id}],[{text:"💳 Начислить рабочий",callback_data:"vtx_give_working_"+v.id},{text:"🛡 Начислить страховой",callback_data:"vtx_give_insurance_"+v.id}],[{text:"📈 Изменить оборот",callback_data:"vtx_set_turnover_"+v.id}]]}});return;}
   const quickGive=String(q.data||"").match(/^vtx_give_(working|insurance)_(\d+)$/);
   if(quickGive){const u=await pool.query("SELECT id,display_name FROM users WHERE id=$1 AND role='user' AND is_deleted=false",[quickGive[2]]);await telegramCall("answerCallbackQuery",{callback_query_id:q.id});if(!u.rowCount){await telegramCall("sendMessage",{chat_id:chatId,text:"Пользователь не найден."});return}await telegramCall("sendMessage",{chat_id:chatId,text:"Введите сумму USDT для "+(quickGive[1]==="working"?"рабочего баланса":"страхового депозита")+" пользователя "+u.rows[0].display_name+" (UID "+u.rows[0].id+"). Ответьте на это сообщение.",reply_markup:{force_reply:true,selective:true}});return}
   const quickTurnover=String(q.data||"").match(/^vtx_set_turnover_(\d+)$/);
