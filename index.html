@@ -661,6 +661,115 @@ body{background:#070b12!important}
 .turnover-periods button.active,.tabs button.on,.deal-filters button.selected{background:#10392f!important;border-color:#19b88f!important;color:#a6ffe5!important}
 .field input,.field textarea,.field select,input,textarea,select{background:#09141c!important;border-color:#2a4b53!important;color:#edf7f8!important}
 @media(max-width:440px){.home-balance-reference{background:radial-gradient(circle at 88% 18%,#0e5749 0,transparent 36%),linear-gradient(145deg,#142631,#0d1822 65%,#0c2826)!important}}
+
+/* VANTEXPAY COMPLETE UI REBUILD — ATELIER / editorial banking */
+:root{color-scheme:light;--bg:#f4f5f7;--panel:#fff;--panel2:#eef0f4;--line:#e1e4e9;--muted:#737b89;--white:#171b24;--mint:#2457e6;--blue:#2457e6;--red:#d94b55}
+html,body{background:#f4f5f7!important;color:#171b24!important}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;background:#f4f5f7!important}
+body:before,body:after{display:none!important}
+.shell{max-width:520px!important;min-height:100svh!important;padding:18px 20px calc(112px + env(safe-area-inset-bottom))!important;background:#f4f5f7!important}
+.head{padding:5px 0 20px!important;margin:0 0 18px!important;border-bottom:1px solid #e1e4e9}
+.brand,.entry-brand{color:#171b24!important;font-size:19px!important;font-weight:850!important;letter-spacing:-.7px!important}
+.logo,.avatar{background:#2457e6!important;color:#fff!important;border:0!important;border-radius:13px!important;box-shadow:none!important}
+.head button,.round{width:42px!important;height:42px!important;border-radius:13px!important;background:#fff!important;color:#171b24!important;border:1px solid #e1e4e9!important;box-shadow:none!important}
+#authbar{margin:0 0 20px!important;padding:0 0 14px!important;border-bottom:1px solid #e1e4e9!important}
+#authstate{color:#737b89!important;font-size:12px!important}
+#authbar button{color:#2457e6!important;font-weight:800!important}
+.profile{padding:12px 0 18px!important;margin:0 0 14px!important;border-bottom:1px solid #e1e4e9!important}
+.avatar{width:48px!important;height:48px!important;border-radius:14px!important}
+.info b{font-size:15px!important;color:#171b24!important}
+.muted,.info .muted{color:#737b89!important}
+.pill,.request-tag,.vip-client-icon{background:#edf2ff!important;border:1px solid #d8e2ff!important;color:#2457e6!important;border-radius:8px!important;box-shadow:none!important}
+.page{display:none}
+.page.active{display:block;animation:atelierPage .28s ease both!important}
+.title,.deals-heading .title{font-size:27px!important;line-height:1.12!important;letter-spacing:-1.1px!important;font-weight:850!important;color:#171b24!important;margin:12px 0 20px!important}
+.balance,.card,.request,.tile,.stat,.item,.deal-card{background:#fff!important;color:#171b24!important;border:1px solid #e3e6ec!important;border-radius:18px!important;box-shadow:0 2px 8px #11182708!important;transition:transform .2s,border-color .2s,box-shadow .2s!important}
+.card,.balance{padding:19px!important}
+.home-balance-reference{min-height:218px!important;padding:22px!important;border:0!important;border-radius:22px!important;background:#172b58!important;box-shadow:none!important;position:relative!important;overflow:hidden!important}
+.home-balance-reference:before{content:"VANTEXPAY / ACCOUNT";position:absolute;right:20px;top:20px;color:#aabbe6;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.home-balance-reference:after{width:240px!important;height:240px!important;right:-115px!important;bottom:-165px!important;border:1px solid #ffffff20!important;box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff06!important}
+.home-balance-reference .coin{background:#ffffff14!important;border:1px solid #ffffff30!important;color:#fff!important;border-radius:9px!important;padding:8px 11px!important;font-size:13px!important}
+.home-balance-reference .tether{background:#fff!important;color:#172b58!important}
+.home-balance-reference .network-label,.home-balance-meta{color:#c4cfea!important}
+.home-balance-reference .big{font-size:clamp(48px,12vw,66px)!important;margin:30px 0 20px!important;color:#fff!important;background:none!important;text-shadow:none!important}
+.home-balance-meta b{color:#fff!important}
+.coin{background:#f0f3f8!important;border:1px solid #e1e5ed!important;color:#202b40!important}
+.tether{background:#2457e6!important;color:#fff!important;box-shadow:none!important}
+.big{color:#171b24!important}
+.balmeta,.balfoot{color:#737b89!important}
+.actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin:14px 0 20px!important}
+.act{display:flex!important;align-items:center!important;gap:12px!important;text-align:left!important;padding:13px!important;min-height:70px!important;background:#fff!important;border:1px solid #e3e6ec!important;border-radius:15px!important;color:#171b24!important;font-size:13px!important;font-weight:800!important}
+.ico{width:42px!important;height:42px!important;flex:0 0 42px!important;margin:0!important;border-radius:12px!important;background:#edf2ff!important;color:#2457e6!important;box-shadow:none!important}
+.ico svg{width:22px!important;height:22px!important;stroke:#2457e6!important}
+.request{min-height:104px!important;padding:16px!important;background:#fff!important}
+.request-tag{font-size:10px!important}
+.request b{font-size:16px!important;color:#171b24!important}
+.swapicon svg{stroke:#2457e6!important}
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+.tile{min-height:120px!important;padding:15px!important;border-radius:16px!important}
+.tile .symbol{width:42px!important;height:42px!important;margin:0 0 14px!important;border-radius:12px!important;background:#edf2ff!important;color:#2457e6!important;box-shadow:none!important}
+.tile .symbol svg{width:22px!important;height:22px!important;stroke:#2457e6!important}
+.tile b{font-size:14px!important;color:#171b24!important}
+.tile small{color:#737b89!important}
+.stats{gap:9px!important}
+.stat{padding:15px!important}
+.stat strong{font-size:23px!important;color:#171b24!important}
+.stat small{color:#737b89!important}
+.field{margin:16px 0!important}
+.field label{color:#626b79!important;font-size:11px!important;font-weight:800!important;letter-spacing:.07em!important;text-transform:uppercase!important}
+.field input,.field select,.field textarea{background:#fff!important;color:#171b24!important;border:1px solid #dfe3e9!important;border-radius:12px!important;padding:15px!important;box-shadow:none!important}
+.field input:focus,.field textarea:focus{border-color:#2457e6!important;box-shadow:0 0 0 3px #2457e61a!important}
+.btn,.deal-take{background:#2457e6!important;color:#fff!important;border:0!important;border-radius:12px!important;padding:15px 18px!important;box-shadow:none!important;font-weight:800!important;text-transform:none!important;letter-spacing:0!important}
+.outline{background:#fff!important;color:#202b40!important;border:1px solid #dfe3e9!important;border-radius:12px!important;padding:13px!important}
+.tabs{gap:6px!important;padding:5px!important;background:#eceff4!important;border-radius:13px!important}
+.tabs button{background:transparent!important;color:#737b89!important;border:0!important;border-radius:9px!important;padding:11px 8px!important}
+.tabs button.on{background:#fff!important;color:#2457e6!important;box-shadow:0 1px 4px #11182712!important}
+.item{padding:16px!important;margin:10px 0!important}
+.amount{color:#171b24!important}
+.status{background:#fff5df!important;color:#9b6714!important;border:1px solid #f1dfb8!important;border-radius:7px!important}
+.empty{border:1px dashed #cbd1dc!important;border-radius:14px!important;color:#737b89!important}
+.addressbox{background:#f0f4ff!important;border:1px solid #d7e1ff!important;border-radius:14px!important}
+.address{color:#2349b8!important}
+.copyrow button{background:#edf2ff!important;color:#2457e6!important;border:1px solid #d8e2ff!important;border-radius:10px!important}
+.notice{background:#f7f8fa!important;color:#626b79!important;border:1px solid #e3e6ec!important;border-radius:12px!important}
+.chat .bubble{background:#eef1f6!important;color:#202b40!important;border:1px solid #e1e5ec!important;border-radius:15px!important}
+.chat .bubble.mine{background:#eaf0ff!important;border-color:#d4dfff!important;color:#2349b8!important}
+.bubble small{color:#737b89!important}
+.deals-heading{margin:4px 0 18px!important}
+.deal-active{background:#eaf6ef!important;color:#25804e!important;border-radius:8px!important}
+.deal-progress{gap:6px!important;margin:20px 0 24px!important}
+.deal-progress i{background:#2457e6!important;height:4px!important}
+.deal-progress div{color:#2457e6!important}
+.deal-progress div:last-child{color:#737b89!important}
+.deal-tabs,.deal-filters{gap:7px!important;margin-bottom:16px!important}
+.deal-tabs button,.deal-filters button{background:#fff!important;border:1px solid #e1e5ec!important;color:#737b89!important;border-radius:9px!important;padding:10px 13px!important}
+.deal-tabs button.selected,.deal-filters button.selected{background:#edf2ff!important;border-color:#cbd8ff!important;color:#2457e6!important}
+.deal-balance,.deal-method,.deal-usdt-label{color:#737b89!important}
+.deal-balance b,.deal-rub,.deal-usdt{color:#171b24!important}
+.deal-card{grid-template-columns:1fr 1fr!important;padding:16px!important;border-radius:15px!important}
+.deal-take{border-radius:10px!important}
+.deal-state{background:#fff5df!important;color:#9b6714!important}
+.deal-vip{background:#fff1d2!important;color:#94620f!important}
+.bottom{left:50%!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;width:calc(100% - 28px)!important;max-width:480px!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;background:#171b24!important;border:0!important;border-radius:17px!important;padding:7px!important;box-shadow:0 10px 30px #10182730!important}
+.bottom button{color:#aab1bf!important;font-size:10px!important;font-weight:700!important;gap:3px!important;padding:3px 0!important}
+.bottom button i{width:34px!important;height:30px!important;border-radius:9px!important;color:inherit!important}
+.bottom button i svg{width:21px!important;height:21px!important}
+.bottom button.active{color:#fff!important}
+.bottom button.active i{width:38px!important;height:32px!important;background:#2457e6!important;color:#fff!important;box-shadow:none!important;border-radius:9px!important}
+.modalback{background:#11182770!important;backdrop-filter:blur(8px)!important}
+.modal{background:#fff!important;color:#171b24!important;border:1px solid #e1e4e9!important;border-radius:22px 22px 0 0!important;box-shadow:0 -12px 40px #11182720!important}
+.toast{background:#172b58!important;color:#fff!important;border:0!important;border-radius:12px!important}
+.entry-gate{background:#f4f5f7!important;padding:18px!important}
+.entry-card{background:#fff!important;color:#171b24!important;border:1px solid #e1e4e9!important;border-radius:22px!important;box-shadow:0 18px 55px #18243a12!important;padding:25px!important}
+.entry-brand{margin-bottom:28px!important}
+.entry-title{font-size:29px!important;color:#171b24!important;letter-spacing:-1px!important}
+.entry-card p,.entry-card .muted,.entry-foot{color:#737b89!important}
+.entry-error{color:#c63e4d!important}
+@keyframes atelierPage{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@media(min-width:700px){.shell{max-width:900px!important;padding-left:34px!important;padding-right:34px!important}.page.active{max-width:720px!important}.actions{grid-template-columns:repeat(4,minmax(0,1fr))!important}.bottom{max-width:520px!important}}
+@media(max-width:390px){.shell{padding-left:14px!important;padding-right:14px!important}.actions{gap:7px!important}.act{padding:10px!important;font-size:12px!important}.home-balance-reference .big{font-size:49px!important}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
 </style><script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body><div id="entryRoot"><div class="entry-gate"><div class="entry-card"><div class="entry-brand"><span class="logo">V</span><span>VANTEX<span class="muted">PAY</span></span></div><div class="entry-title">Добро пожаловать</div><p class="muted">Создайте аккаунт или войдите, чтобы открыть личный кабинет VANTEXPAY.</p><div class="tabs"><button id="entryLoginTab" onclick="renderEntry('login')">Войти</button><button id="entryRegisterTab" class="on" onclick="renderEntry('register')">Регистрация</button></div><div id="entryFields"></div><div id="entryError" class="entry-error"></div><div class="entry-foot">Защищённый доступ к вашему личному кабинету</div></div></div></div><main class="shell">
