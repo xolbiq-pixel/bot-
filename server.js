@@ -98,6 +98,7 @@ async function migrate() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS is_blocked BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS approval_status TEXT NOT NULL DEFAULT 'approved' CHECK (approval_status IN ('pending','approved','rejected'));
+    ALTER TABLE users ALTER COLUMN approval_status SET DEFAULT 'pending';
     CREATE INDEX IF NOT EXISTS users_telegram_username_idx ON users(lower(telegram_username));
     ALTER TABLE users ADD COLUMN IF NOT EXISTS working_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS insurance_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
@@ -241,7 +242,7 @@ app.post("/api/admin/telegram-login",async(req,res,next)=>{
     } else {
       const internalEmail="telegram-"+telegramId+"@admin.invalid";
       const randomPassword=await bcrypt.hash(crypto.randomBytes(48).toString("hex"),12);
-      const ins=await pool.query("INSERT INTO users(email,display_name,password_hash,role,telegram_id) VALUES($1,$2,$3,'admin',$4) RETURNING id,email,display_name,role",[internalEmail,[data.first_name,data.last_name].filter(Boolean).join(" ")||"NEXO Administrator",randomPassword,telegramId]);
+      const ins=await pool.query("INSERT INTO users(email,display_name,password_hash,role,telegram_id,approval_status) VALUES($1,$2,$3,'admin',$4,'approved') RETURNING id,email,display_name,role",[internalEmail,[data.first_name,data.last_name].filter(Boolean).join(" ")||"NEXO Administrator",randomPassword,telegramId]);
       admin=ins.rows[0];
     }
     const token=crypto.randomBytes(32).toString("base64url");
