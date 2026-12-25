@@ -15,7 +15,7 @@ const pool = new Pool({
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000
 });
-const MINI_APP_URL = process.env.MINI_APP_URL || "https://nexo-pay-demo.onrender.com";
+const MINI_APP_URL = process.env.MINI_APP_URL || "https://nexo-pay.onrender.com";
 const DEPOSIT_ADDRESS = process.env.DEPOSIT_ADDRESS || "TGyBUd8Lf4ppKuifHSsWkVGgU46EjKRCYk";
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || "https://nexo-pay-demo.onrender.com,https://monetrapay.net,https://www.monetrapay.net")
   .split(",").map(x => x.trim()).filter(Boolean);
