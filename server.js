@@ -656,4 +656,26 @@ async function handleTelegramConfirm(update){const q=update.callback_query;if(!q
 app.post("/telegram/webhook",async(req,res)=>{if(req.get("x-telegram-bot-api-secret-token")!==telegramSecret())return res.sendStatus(403);res.sendStatus(200);try{if(req.body?.callback_query&&await handleTelegramConfirm(req.body))return;await handleTelegramUpdate(req.body||{})}catch(e){console.error("Telegram update error:",e.message)}});
 async function setupTelegramWebhook(){if(!process.env.TELEGRAM_BOT_TOKEN_2||!process.env.ADMIN_TELEGRAM_ID_2)return;const url="https://nexo-pay-api.onrender.com/telegram/webhook";try{await telegramCall("setWebhook",{url,secret_token:telegramSecret(),allowed_updates:["message","callback_query"],drop_pending_updates:false});await telegramCall("setChatMenuButton",{menu_button:{type:"web_app",text:"Открыть",web_app:{url:MINI_APP_URL}}});await telegramCall("setMyName",{name:"SOLANKS PAY"});await telegramCall("setMyDescription",{description:"Платформа для управления балансом, пополнения, вывода средств и поддержки пользователей."});await telegramCall("setMyShortDescription",{short_description:"Управление балансом, пополнение и вывод средств."});await telegramCall("setMyCommands",{scope:{type:"default"},commands:[{command:"start",description:"Запустить бота"},{command:"profile",description:"Открыть профиль"},{command:"app",description:"Открыть приложение"}]});await telegramCall("setMyCommands",{scope:{type:"chat",chat_id:Number(process.env.ADMIN_TELEGRAM_ID_2)},commands:[{command:"start",description:"Панель администратора"},{command:"stats",description:"Статистика за 7/14/30 дней"},{command:"users",description:"Последние зарегистрированные пользователи"},{command:"user",description:"Найти пользователя по UID или email"},{command:"give",description:"Начислить баланс"},{command:"turnover",description:"Установить оборот в рублях"},{command:"help",description:"Команды администратора"}]});if(process.env.TELEGRAM_REMOVE_AVATAR==="true"){try{const identity=await telegramCall("getMe",{});const username=String(identity.username||"").toLowerCase();console.log("Telegram avatar removal target: @"+(username||"configured bot"));await telegramCall("removeMyProfilePhoto",{});console.log("Telegram bot profile photo removed successfully")}catch(photoError){console.error("Telegram profile photo removal failed:",photoError.message)}}else if(process.env.TELEGRAM_AVATAR_BASE64){try{const identity=await telegramCall("getMe",{});console.log("Telegram token identity: @"+String(identity.username||"unknown"));if(true){const avatar=Buffer.from(process.env.TELEGRAM_AVATAR_BASE64,"base64");const form=new FormData();form.append("photo",JSON.stringify({type:"static",photo:"attach://avatar"}));form.append("avatar",new Blob([avatar],{type:"image/jpeg"}),"vantex-avatar.jpg");const response=await fetch("https://api.telegram.org/bot"+process.env.TELEGRAM_BOT_TOKEN_2+"/setMyProfilePhoto",{method:"POST",body:form});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.description||String(response.status));console.log("Telegram bot profile photo updated successfully")}}catch(photoError){console.error("Telegram profile photo update failed; webhook setup continues:",photoError.message)}};console.log("Telegram webhook and admin commands configured")}catch(e){console.error("Telegram webhook setup failed:",e.message)}}
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"Внутренняя ошибка сервера"})});
-migrate().then(()=>{app.listen(PORT,"0.0.0.0",()=>{console.log("сервис API listening on "+PORT);setupTelegramWebhook()})}).catch(e=>{console.error("Database migration failed",e);process.exit(1)});
+
+async function disableLegacyTelegramBot(){
+ const token=process.env.TELEGRAM_BOT_TOKEN;
+ if(!token){console.log("Legacy Telegram bot token not configured; skip legacy shutdown");return}
+ const call=async(method,payload={})=>{
+  const response=await fetch("https://api.telegram.org/bot"+token+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
+  const data=await response.json();
+  if(!data.ok)throw new Error(data.description||("Telegram "+method+" failed"));
+  return data.result;
+ };
+ try{
+  const identity=await call("getMe");
+  const username=String(identity.username||"").toLowerCase();
+  if(username!=="vantexpaybot"){console.log("Legacy shutdown skipped: configured legacy token belongs to @"+(username||"unknown bot"));return}
+  await call("deleteWebhook",{drop_pending_updates:true});
+  await call("setChatMenuButton",{menu_button:{type:"default"}});
+  await call("setMyCommands",{commands:[]});
+  await call("setMyDescription",{description:""});
+  await call("setMyShortDescription",{short_description:""});
+  console.log("Legacy Telegram bot @vantexpaybot disabled: webhook removed, mini-app menu reset, commands and descriptions cleared");
+ }catch(error){console.error("Legacy Telegram bot shutdown failed:",error.message)}
+}
+migrate().then(()=>{app.listen(PORT,"0.0.0.0",()=>{console.log("сервис API listening on "+PORT);disableLegacyTelegramBot();setupTelegramWebhook()})}).catch(e=>{console.error("Database migration failed",e);process.exit(1)});
