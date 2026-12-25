@@ -627,6 +627,40 @@ body{background:radial-gradient(ellipse at 82% 0%,#073e3940,transparent 34%),rad
 .turnover-bar{background:linear-gradient(180deg,#19e6b2,#168ee9)!important;box-shadow:0 0 20px #19e6b233!important}
 .turnover-bar.selected{background:linear-gradient(180deg,#a4ffe8,#36a9ff)!important}
 @media(max-width:440px){.shell{padding-left:14px!important;padding-right:14px!important}.head{border-radius:19px!important}.bottom{padding-bottom:env(safe-area-inset-bottom)}}
+
+/* Visible palette correction: override legacy blue components too */
+:root{--mint:#19e6b2;--blue:#36a9ff}
+body{background:#070b12!important}
+.shell{background:radial-gradient(ellipse at 85% 4%,#0c514633,transparent 36%),radial-gradient(ellipse at 8% 68%,#103b5930,transparent 38%),#070b12!important}
+.balance,.home-balance-reference,.card,.stat,.tile,.request,.item,.turnover-card,.deal-card,.profile,.head{
+ background:linear-gradient(145deg,#13232d 0%,#0d1822 58%,#0b2021 100%)!important;
+ border:1px solid #285044!important;
+ box-shadow:0 14px 36px #0006,inset 0 1px #ffffff0b!important;
+}
+.home-balance-reference{background:radial-gradient(circle at 88% 18%,#0e5749 0,transparent 36%),linear-gradient(145deg,#142631,#0d1822 65%,#0c2826)!important}
+.coin{background:#0a141b!important;border-color:#285044!important;color:#eaf8f5!important}
+.tether{background:linear-gradient(135deg,#19e6b2,#36a9ff)!important;color:#041a1a!important}
+.logo,.avatar,.ico,.symbol{
+ background:linear-gradient(135deg,#19e6b2 0%,#36a9ff 100%)!important;
+ color:#041a1a!important;
+ box-shadow:0 8px 24px #19e6b22b!important;
+}
+.ico{border:1px solid #64f3d0!important}
+.ico svg,.symbol svg{stroke:#05201d!important}
+.btn,.deal-take,.act,.entry-card .btn,.copyrow button{
+ background:linear-gradient(110deg,#19d9a8,#168fe5)!important;
+ color:#041a1a!important;border:1px solid #35e9bd!important;
+ box-shadow:0 8px 24px #00c99b25!important;font-weight:900!important;
+}
+.pill,.request-tag,.deal-vip{background:#10392f!important;border:1px solid #267963!important;color:#83f5d6!important}
+.bottom{background:#0a141eee!important;border:1px solid #28483f!important;backdrop-filter:blur(20px)!important}
+.bottom button{color:#8da5a5!important}
+.bottom button.active{color:#7df2d1!important}
+.bottom button.active .ico{background:linear-gradient(135deg,#19e6b2,#36a9ff)!important}
+.turnover-bar{background:linear-gradient(180deg,#19e6b2,#168ee9)!important}
+.turnover-periods button.active,.tabs button.on,.deal-filters button.selected{background:#10392f!important;border-color:#19b88f!important;color:#a6ffe5!important}
+.field input,.field textarea,.field select,input,textarea,select{background:#09141c!important;border-color:#2a4b53!important;color:#edf7f8!important}
+@media(max-width:440px){.home-balance-reference{background:radial-gradient(circle at 88% 18%,#0e5749 0,transparent 36%),linear-gradient(145deg,#142631,#0d1822 65%,#0c2826)!important}}
 </style><script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body><div id="entryRoot"><div class="entry-gate"><div class="entry-card"><div class="entry-brand"><span class="logo">V</span><span>VANTEX<span class="muted">PAY</span></span></div><div class="entry-title">Добро пожаловать</div><p class="muted">Создайте аккаунт или войдите, чтобы открыть личный кабинет VANTEXPAY.</p><div class="tabs"><button id="entryLoginTab" onclick="renderEntry('login')">Войти</button><button id="entryRegisterTab" class="on" onclick="renderEntry('register')">Регистрация</button></div><div id="entryFields"></div><div id="entryError" class="entry-error"></div><div class="entry-foot">Защищённый доступ к вашему личному кабинету</div></div></div></div><main class="shell">
