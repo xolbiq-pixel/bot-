@@ -548,6 +548,7 @@ async function handleTelegramUpdate(update){
    await telegramCall("sendMessage",{chat_id:chat,text:"✅ Оборот обновлён: "+u.rows[0].display_name+" · UID "+uid+"\n7 дней: "+values[7].toLocaleString("ru-RU")+" ₽\n14 дней: "+values[14].toLocaleString("ru-RU")+" ₽\n30 дней: "+values[30].toLocaleString("ru-RU")+" ₽"});return;
   }
 if(update.message.reply_to_message){
+ }
   const prompt=String(update.message.reply_to_message.text||"").match(/ответ пользователю UID (\d+)/i);
   if(prompt){
    const uid=prompt[1],body=cleanText(t,2000);
