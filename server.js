@@ -528,17 +528,19 @@ async function handleTelegramUpdate(update){
    await telegramCall("sendMessage",{chat_id:chat,text:"Пользователь: "+found.rows[0].display_name+" · UID "+found.rows[0].id+"\nОтветь типом и суммой: рабочий 100 или страховой 100 (USDT).",reply_markup:{force_reply:true,selective:true}});
    return;
   }
-  if(/Ответь типом и суммой:/i.test(repliedText)){
-   const m=t.match(/^(рабочий|страховой|working|insurance)\s+([0-9]+(?:[.,][0-9]{1,2})?)$/i);
+  if(/Ответь типом и суммой:|Введите сумму USDT для/i.test(repliedText)){
+   const quick=repliedText.match(/UID (\d+)/i),quickAccount=repliedText.includes("страхового депозита")?"insurance":"working";
+   const m=t.match(/^(?:(рабочий|страховой|working|insurance)\s+)?([0-9]+(?:[.,][0-9]{1,2})?)$/i);
    const uidMatch=repliedText.match(/UID (\d+)/i),uid=uidMatch&&uidMatch[1];
-   const amount=m?Number(m[2].replace(",",".")):NaN,account=m&&/^(страховой|insurance)$/i.test(m[1])?"insurance":"working";
-   if(!m||!uid||!Number.isFinite(amount)||amount<=0||amount>100000000){await telegramCall("sendMessage",{chat_id:chat,text:"Формат: рабочий 100 или страховой 100. Сумма в USDT."});return}
+   const amount=m?Number(m[2].replace(",",".")):NaN;
+   const account=m&&m[1]?(/^(страховой|insurance)$/i.test(m[1])?"insurance":"working"):quickAccount;
+   if(!m||!uid||!Number.isFinite(amount)||amount<=0||amount>100000000){await telegramCall("sendMessage",{chat_id:chat,text:"Введите сумму, например 100. Для общего начисления используйте: рабочий 100 или страховой 100."});return}
    await telegramCreditBalance(chat,uid,account,amount,"Начислено через кнопочную панель Telegram");return;
   }
-  if(/Введите UID и оборот за 7, 14 и 30 дней/i.test(repliedText)){
+  if(/Введите UID и оборот за 7, 14 и 30 дней|Введите оборот для/i.test(repliedText)){
    const m=t.match(/^(\d+)\s+([0-9]+(?:[.,][0-9]{1,2})?)\s+([0-9]+(?:[.,][0-9]{1,2})?)\s+([0-9]+(?:[.,][0-9]{1,2})?)$/);
    if(!m){await telegramCall("sendMessage",{chat_id:chat,text:"Формат: UID сумма_7д сумма_14д сумма_30д. Пример: 125 15000 32000 58000"});return}
-   const uid=Number(m[1]),values={7:Number(m[2].replace(",",".")),14:Number(m[3].replace(",",".")),30:Number(m[4].replace(",","."))};
+   const uid=Number((repliedText.match(/UID (\\d+)/i)||[])[1]||m[1]),values={7:Number(m[2].replace(",",".")),14:Number(m[3].replace(",",".")),30:Number(m[4].replace(",","."))};
    if(Object.values(values).some(x=>!Number.isFinite(x)||x<0||x>1000000000000)){await telegramCall("sendMessage",{chat_id:chat,text:"Суммы должны быть от 0 до 1 000 000 000 000 ₽."});return}
    const u=await pool.query("SELECT id,display_name FROM users WHERE id=$1 AND role='user' AND is_deleted=false",[uid]);
    if(!u.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"Пользователь с UID "+uid+" не найден."});return}
