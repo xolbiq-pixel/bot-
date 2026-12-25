@@ -1027,6 +1027,37 @@ body:before,body:after{display:none!important}
 @media(max-width:390px){.shell{padding-left:13px!important;padding-right:13px!important}.head .brand{font-size:17px!important}.profile{gap:8px!important;padding:10px!important}.profile .pill{font-size:9px!important;padding:6px!important}.home-balance-reference{padding:17px!important}.home-balance-reference .home-balance-meta{font-size:9px!important;gap:6px 10px!important}.act{gap:8px!important;padding:9px!important;font-size:11px!important}.ico{width:36px!important;height:36px!important;flex-basis:36px!important}.bottom{width:calc(100% - 18px)!important}.bottom button{font-size:8px!important}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
+
+/* FINAL POLISH — support screen and consistent component finish */
+#support .card{padding:18px!important;border-radius:18px!important;background:#fff!important;border:1px solid #e2e9e3!important;box-shadow:0 5px 18px #18372a0b!important}
+#support .row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin:0 0 12px!important}
+#support .row>b{color:#17231f!important;font-size:17px!important;font-weight:850!important;letter-spacing:-.4px!important}
+#support .row .pill,#support .pill{display:inline-flex!important;align-items:center!important;gap:6px!important;padding:7px 10px!important;border:1px solid #dcebe1!important;border-radius:999px!important;background:#edf6ef!important;color:#286849!important;font-size:9px!important;line-height:1!important;font-weight:850!important;letter-spacing:.35px!important;white-space:nowrap!important}
+#support .row .pill:before{content:"";width:6px;height:6px;border-radius:50%;background:#279765;display:inline-block}
+#support p{margin:0 0 14px!important;color:#77837c!important;font-size:12px!important;line-height:1.6!important}
+#support #chat{display:flex!important;flex-direction:column!important;gap:9px!important;min-height:112px!important;max-height:34vh!important;overflow-y:auto!important;padding:12px!important;margin:0 0 14px!important;border:1px solid #e4ebe5!important;border-radius:13px!important;background:#f7faf7!important;box-shadow:none!important}
+#support #chat .empty{display:flex!important;align-items:center!important;justify-content:center!important;min-height:84px!important;padding:16px!important;margin:0!important;border:1px dashed #d7e3d9!important;border-radius:10px!important;background:#fff!important;color:#849087!important;font-size:11px!important;line-height:1.55!important;text-align:center!important}
+#support #chat .bubble{max-width:88%!important;padding:11px 13px!important;border:1px solid #e0e9e2!important;border-radius:13px!important;background:#fff!important;color:#26372e!important;font-size:12px!important;line-height:1.5!important;box-shadow:0 2px 6px #19372908!important}
+#support #chat .bubble.mine{align-self:flex-end!important;border-color:#d4e9dc!important;background:#eaf5ee!important;color:#20563c!important}
+#support #chat .bubble.theirs{align-self:flex-start!important}
+#support .field{margin:0 0 12px!important}
+#support .field textarea,#support textarea#message{display:block!important;width:100%!important;min-height:105px!important;padding:14px!important;border:1px solid #dfe7e0!important;border-radius:12px!important;background:#fff!important;color:#17231f!important;font-size:13px!important;line-height:1.5!important;box-shadow:none!important}
+#support textarea#message::placeholder{color:#a1aaa3!important}
+#support textarea#message:focus{border-color:#86b79a!important;box-shadow:0 0 0 3px #147a5b12!important}
+#support .btn{display:flex!important;width:100%!important;min-height:48px!important;margin:0!important;border:0!important;border-radius:12px!important;background:#147a5b!important;color:#fff!important;font-size:13px!important;font-weight:850!important;box-shadow:0 5px 12px #147a5b20!important}
+#support .notice{margin-top:12px!important;padding:10px 12px!important;border:1px solid #e9eee8!important;border-radius:10px!important;background:#f8faf7!important;color:#849087!important;font-size:10px!important;line-height:1.5!important}
+#support .title{margin:8px 0 16px!important;font-size:27px!important;letter-spacing:-1.1px!important}
+#support .card,#details .card{overflow:hidden!important}
+.page .pill,.page .status{border:1px solid #dcebe1!important;background:#edf6ef!important;color:#286849!important}
+.page .deal-active{background:#edf6ef!important;color:#286849!important}
+.page .deal-demo-note{background:#f8f8f2!important;border-color:#ececdf!important;color:#777b68!important}
+.page .request-tag{background:#edf6ef!important;border-color:#dcebe1!important;color:#286849!important}
+.page .notice{background:#f8faf7!important;border-color:#e5ebe5!important;color:#77837c!important}
+.page .field input,.page .field textarea,.page .field select{background:#fff!important;color:#17231f!important;border-color:#dfe7e0!important}
+.page .outline{background:#fff!important;color:#17231f!important;border-color:#dfe7e0!important}
+.page button:focus-visible{outline:3px solid #147a5b35!important;outline-offset:2px!important}
+@media(max-width:390px){#support .card{padding:14px!important}#support .row>b{font-size:15px!important}#support .row .pill{font-size:8px!important;padding:6px 8px!important}#support #chat{min-height:100px!important;padding:9px!important}#support .title{font-size:25px!important}}
+
 </style><script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body><div id="entryRoot"><div class="entry-gate"><div class="entry-card"><div class="entry-brand"><span class="logo">V</span><span>VANTEX<span class="muted">PAY</span></span></div><div class="entry-title">Добро пожаловать</div><p class="muted">Создайте аккаунт или войдите, чтобы открыть личный кабинет VANTEXPAY.</p><div class="tabs"><button id="entryLoginTab" onclick="renderEntry('login')">Войти</button><button id="entryRegisterTab" class="on" onclick="renderEntry('register')">Регистрация</button></div><div id="entryFields"></div><div id="entryError" class="entry-error"></div><div class="entry-foot">Защищённый доступ к вашему личному кабинету</div></div></div></div><main class="shell">
