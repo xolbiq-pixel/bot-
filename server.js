@@ -39,6 +39,9 @@ async function migrate() {
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user','admin')),
       telegram_id BIGINT UNIQUE,
+      telegram_username TEXT,
+      is_blocked BOOLEAN NOT NULL DEFAULT false,
+      is_deleted BOOLEAN NOT NULL DEFAULT false,
       working_balance NUMERIC(18,2) NOT NULL DEFAULT 0 CHECK (working_balance >= 0),
       insurance_balance NUMERIC(18,2) NOT NULL DEFAULT 0 CHECK (insurance_balance >= 0),
       reserved_balance NUMERIC(18,2) NOT NULL DEFAULT 0 CHECK (reserved_balance >= 0),
@@ -91,6 +94,10 @@ async function migrate() {
       PRIMARY KEY(user_id,period_days)
     );
     ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_id BIGINT UNIQUE;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_username TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS is_blocked BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT false;
+    CREATE INDEX IF NOT EXISTS users_telegram_username_idx ON users(lower(telegram_username));
     ALTER TABLE users ADD COLUMN IF NOT EXISTS working_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS insurance_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS reserved_balance NUMERIC(18,2) NOT NULL DEFAULT 0;
@@ -127,10 +134,12 @@ async function auth(req, res, next) {
   if (!raw) return res.status(401).json({ error: "Нужна авторизация" });
   try {
     const q = await pool.query(
-      "SELECT u.id,u.email,u.display_name,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()",
+      "SELECT u.id,u.email,u.display_name,u.role,u.is_blocked,u.is_deleted FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()",
       [hashToken(raw)]
     );
     if (!q.rowCount) return res.status(401).json({ error: "Сессия истекла" });
+    if (q.rows[0].is_blocked) return res.status(403).json({ error: "Доступ к VANTEXPAY заблокирован администратором" });
+    if (q.rows[0].is_deleted) return res.status(401).json({ error: "Аккаунт деактивирован" });
     req.user = q.rows[0]; req.tokenHash = hashToken(raw); next();
   } catch (e) { next(e); }
 }
@@ -158,8 +167,10 @@ app.post("/api/auth/register", async (req,res,next) => {
 app.post("/api/auth/login", async (req,res,next) => {
   try {
     const email=cleanText(req.body.email,254).toLowerCase(), password=typeof req.body.password==="string"?req.body.password:"";
-    const q=await pool.query("SELECT id,email,display_name,role,password_hash FROM users WHERE email=$1",[email]);
+    const q=await pool.query("SELECT id,email,display_name,role,password_hash,is_blocked,is_deleted FROM users WHERE email=$1",[email]);
     if(!q.rowCount || !(await bcrypt.compare(password,q.rows[0].password_hash))) return res.status(401).json({error:"Неверный email или пароль"});
+    if(q.rows[0].is_blocked) return res.status(403).json({error:"Доступ к VANTEXPAY заблокирован администратором"});
+    if(q.rows[0].is_deleted) return res.status(403).json({error:"Аккаунт деактивирован"});
     const u=q.rows[0], token=crypto.randomBytes(32).toString("base64url");
     await pool.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '30 days')",[hashToken(token),u.id]);
     delete u.password_hash; res.json({user:u,token});
@@ -237,6 +248,35 @@ app.post("/api/admin/telegram-login",async(req,res,next)=>{
     res.json({user:admin,token});
   } catch(e) { next(e); }
 });
+
+function verifyTelegramWebAppData(initData, botToken) {
+  if (typeof initData !== "string" || !initData || !botToken) return null;
+  try {
+    const params = new URLSearchParams(initData), hash = params.get("hash");
+    if (!hash) return null;
+    params.delete("hash");
+    const check = [...params.entries()].sort(([a],[b]) => a.localeCompare(b)).map(([k,v]) => k+"="+v).join("\n");
+    const secret = crypto.createHmac("sha256","WebAppData").update(botToken).digest();
+    const expected = crypto.createHmac("sha256",secret).update(check).digest("hex");
+    if (!safeEqual(expected,hash)) return null;
+    const authDate = Number(params.get("auth_date")), now = Math.floor(Date.now()/1000);
+    if (!Number.isInteger(authDate) || authDate > now+30 || now-authDate > 86400) return null;
+    const user = JSON.parse(params.get("user") || "null");
+    if (!user || !/^\d+$/.test(String(user.id))) return null;
+    return user;
+  } catch { return null; }
+}
+app.post("/api/telegram/link",auth,async(req,res,next)=>{
+  try {
+    const user = verifyTelegramWebAppData(req.body?.initData,process.env.TELEGRAM_BOT_TOKEN_2||"");
+    if (!user) return res.status(401).json({error:"Не удалось подтвердить Telegram-аккаунт. Откройте приложение через официального бота."});
+    const username = cleanText(user.username,64).replace(/^@/,"").toLowerCase() || null;
+    const q = await pool.query("UPDATE users SET telegram_id=$1,telegram_username=$2 WHERE id=$3 AND role='user' AND is_blocked=false AND is_deleted=false RETURNING id,telegram_id,telegram_username",[String(user.id),username,req.user.id]);
+    if (!q.rowCount) return res.status(409).json({error:"Не удалось привязать Telegram к этому аккаунту"});
+    res.json({ok:true,telegramUsername:q.rows[0].telegram_username});
+  } catch(e) { if(e.code==="23505") return res.status(409).json({error:"Этот Telegram-аккаунт уже привязан к другому профилю"}); next(e); }
+});
+
 app.get("/api/turnover",auth,async(req,res,next)=>{try{
   const q=await pool.query("SELECT period_days,amount_rub,updated_at FROM user_turnover WHERE user_id=$1 ORDER BY period_days",[req.user.id]);
   const values={7:0,14:0,30:0};q.rows.forEach(x=>values[x.period_days]=Number(x.amount_rub));
@@ -262,6 +302,44 @@ app.put("/api/admin/turnover/:userId",auth,adminAuth,async(req,res,next)=>{const
 });
 app.get("/api/admin/stats",auth,adminAuth,async(req,res,next)=>{try{const days=Math.max(1,Math.min(30,Number(req.query.days)||14));const q=await pool.query(`WITH calendar AS (SELECT generate_series(current_date-($1::int-1),current_date,interval '1 day')::date AS day),totals AS (SELECT reviewed_at::date AS day,SUM(amount)::numeric(18,2) AS turnover,COUNT(*)::int AS operations,SUM(amount) FILTER(WHERE kind='deposit')::numeric(18,2) AS deposits,SUM(amount) FILTER(WHERE kind='withdraw')::numeric(18,2) AS withdrawals FROM demo_requests WHERE reviewed_at>=current_date-($1::int-1) AND reviewed_at<current_date+interval '1 day' AND ((kind='deposit' AND status='approved') OR (kind='withdraw' AND status='completed')) GROUP BY reviewed_at::date) SELECT calendar.day,COALESCE(totals.turnover,0)::numeric(18,2) AS turnover,COALESCE(totals.operations,0)::int AS operations,COALESCE(totals.deposits,0)::numeric(18,2) AS deposits,COALESCE(totals.withdrawals,0)::numeric(18,2) AS withdrawals FROM calendar LEFT JOIN totals USING(day) ORDER BY calendar.day`,[days]);res.json({days,total:q.rows.reduce((a,x)=>a+Number(x.turnover),0),operations:q.rows.reduce((a,x)=>a+x.operations,0),items:q.rows})}catch(e){next(e)}});
 app.post("/api/admin/balances",auth,adminAuth,async(req,res,next)=>{const uid=Number(req.body.userId),account=req.body.account==="insurance"?"insurance":"working",amount=Number(req.body.amount),note=cleanText(req.body.note,300);if(!Number.isSafeInteger(uid)||uid<1||!Number.isFinite(amount)||amount<=0||amount>100000000)return res.status(400).json({error:"Укажите корректный UID и сумму больше нуля"});const client=await pool.connect();try{await client.query("BEGIN");const col=account==="insurance"?"insurance_balance":"working_balance";const u=await client.query("UPDATE users SET "+col+"="+col+"+$1 WHERE id=$2 RETURNING id,display_name,email,working_balance,insurance_balance",[amount,uid]);if(!u.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Пользователь с таким UID не найден"})}await client.query("INSERT INTO admin_balance_adjustments(user_id,account,amount,note,admin_user_id) VALUES($1,$2,$3,$4,$5)",[uid,account,amount,note,req.user.id]);await client.query("COMMIT");res.json({ok:true,user:u.rows[0],account,credited:amount})}catch(e){await client.query("ROLLBACK");next(e)}finally{client.release()}});
+
+app.get("/api/admin/users",auth,adminAuth,async(req,res,next)=>{
+  try {
+    const raw=cleanText(req.query.q,100).replace(/^@/,"").toLowerCase();
+    if(!raw) return res.json({items:[]});
+    const q=await pool.query("SELECT id,display_name,email,telegram_id,telegram_username,working_balance,insurance_balance,reserved_balance,is_blocked,is_deleted,created_at FROM users WHERE role='user' AND (id::text=$1 OR lower(email) LIKE $2 OR lower(coalesce(telegram_username,'')) LIKE $3) ORDER BY id DESC LIMIT 20",[raw,"%"+raw+"%","%"+raw+"%"]);
+    res.json({items:q.rows});
+  } catch(e){next(e)}
+});
+app.patch("/api/admin/users/:id/status",auth,adminAuth,async(req,res,next)=>{
+  try {
+    const uid=Number(req.params.id), blocked=req.body?.blocked===true;
+    if(!Number.isSafeInteger(uid)||uid<1) return res.status(400).json({error:"Некорректный UID"});
+    const client=await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const q=await client.query("UPDATE users SET is_blocked=$1 WHERE id=$2 AND role='user' AND is_deleted=false RETURNING id,is_blocked,telegram_id,telegram_username",[blocked,uid]);
+      if(!q.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Активный пользователь не найден"});}
+      if(blocked) await client.query("DELETE FROM sessions WHERE user_id=$1",[uid]);
+      await client.query("COMMIT");res.json({ok:true,user:q.rows[0]});
+    } catch(e){await client.query("ROLLBACK");throw e} finally{client.release()}
+  } catch(e){next(e)}
+});
+app.delete("/api/admin/users/:id",auth,adminAuth,async(req,res,next)=>{
+  try {
+    const uid=Number(req.params.id);
+    if(!Number.isSafeInteger(uid)||uid<1) return res.status(400).json({error:"Некорректный UID"});
+    const client=await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const q=await client.query("UPDATE users SET is_deleted=true,is_blocked=true WHERE id=$1 AND role='user' AND is_deleted=false RETURNING id",[uid]);
+      if(!q.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Аккаунт не найден"});}
+      await client.query("DELETE FROM sessions WHERE user_id=$1",[uid]);
+      await client.query("COMMIT");res.json({ok:true,deleted:true,note:"Аккаунт деактивирован. Финансовая история и связанные записи сохранены."});
+    } catch(e){await client.query("ROLLBACK");throw e} finally{client.release()}
+  } catch(e){next(e)}
+});
+
 app.get("/api/admin/overview",auth,adminAuth,async(req,res,next)=>{
   try{
     const [u,r,m]=await Promise.all([
