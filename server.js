@@ -474,8 +474,12 @@ async function handleTelegramUpdate(update){
   }
   const supportUser=String(q.data||"").match(/^vtx_support_user_(\d+)$/);
   if(supportUser){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramCall("sendMessage",{chat_id:chatId,text:"Карточка пользователя: /user "+supportUser[1]});return}
-  const adminUser=String(q.data||"").match(/^vtx_admin_user_(\\d+)$/);
-  if(adminUser){const u=await pool.query("SELECT id,display_name,email,working_balance,insurance_balance,reserved_balance FROM users WHERE id=$1",[adminUser[1]]);await telegramCall("answerCallbackQuery",{callback_query_id:q.id});if(!u.rowCount){await telegramCall("sendMessage",{chat_id:chatId,text:"Пользователь не найден."});return;}const v=u.rows[0];await telegramCall("sendMessage",{chat_id:chatId,text:"👤 "+v.display_name+"\\nUID: "+v.id+"\\nEmail: "+v.email+"\\n\\nРабочий баланс: "+v.working_balance+" USDT\\nСтраховой: "+v.insurance_balance+" USDT\\nРезерв: "+v.reserved_balance+" USDT"});return;}
+  const adminUser=String(q.data||"").match(/^vtx_admin_user_(\d+)$/);
+  if(adminUser){const u=await pool.query("SELECT id,display_name,email,working_balance,insurance_balance,reserved_balance FROM users WHERE id=$1",[adminUser[1]]);await telegramCall("answerCallbackQuery",{callback_query_id:q.id});if(!u.rowCount){await telegramCall("sendMessage",{chat_id:chatId,text:"Пользователь не найден."});return;}const v=u.rows[0];await telegramCall("sendMessage",{chat_id:chatId,text:"👤 "+v.display_name+"\\nUID: "+v.id+"\\nEmail: "+v.email+"\\n\\nРабочий баланс: "+v.working_balance+" USDT\\nСтраховой: "+v.insurance_balance+" USDT\\nРезерв: "+v.reserved_balance+" USDT",reply_markup:{inline_keyboard:[[{text:"💳 Начислить рабочий",callback_data:"vtx_give_working_"+v.id},{text:"🛡 Начислить страховой",callback_data:"vtx_give_insurance_"+v.id}],[{text:"📈 Изменить оборот",callback_data:"vtx_set_turnover_"+v.id}]]}});return;}
+  const quickGive=String(q.data||"").match(/^vtx_give_(working|insurance)_(\d+)$/);
+  if(quickGive){const u=await pool.query("SELECT id,display_name FROM users WHERE id=$1 AND role='user' AND is_deleted=false",[quickGive[2]]);await telegramCall("answerCallbackQuery",{callback_query_id:q.id});if(!u.rowCount){await telegramCall("sendMessage",{chat_id:chatId,text:"Пользователь не найден."});return}await telegramCall("sendMessage",{chat_id:chatId,text:"Введите сумму USDT для "+(quickGive[1]==="working"?"рабочего баланса":"страхового депозита")+" пользователя "+u.rows[0].display_name+" (UID "+u.rows[0].id+"). Ответьте на это сообщение.",reply_markup:{force_reply:true,selective:true}});return}
+  const quickTurnover=String(q.data||"").match(/^vtx_set_turnover_(\d+)$/);
+  if(quickTurnover){const u=await pool.query("SELECT id,display_name FROM users WHERE id=$1 AND role='user' AND is_deleted=false",[quickTurnover[1]]);await telegramCall("answerCallbackQuery",{callback_query_id:q.id});if(!u.rowCount){await telegramCall("sendMessage",{chat_id:chatId,text:"Пользователь не найден."});return}await telegramCall("sendMessage",{chat_id:chatId,text:"Введите оборот для "+u.rows[0].display_name+" (UID "+u.rows[0].id+") в формате: UID 7д 14д 30д. Например: "+u.rows[0].id+" 15000 32000 58000.",reply_markup:{force_reply:true,selective:true}});return}
   const stats=String(q.data||"").match(/^vtx_stats_(7|14|30)$/);
   if(stats){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramStats(chatId,Number(stats[1]));return}
   const withdrawal=String(q.data||"").match(/^vtx_withdraw_(\d+)$/);
@@ -515,6 +519,33 @@ async function handleTelegramUpdate(update){
   return;
  }
  if(update.message.reply_to_message){
+  const repliedText=String(update.message.reply_to_message.text||"");
+  if(/Введите UID или email пользователя/i.test(repliedText)){
+   const key=t.trim();
+   if(!/^\d+$/.test(key)&&! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(key)){await telegramCall("sendMessage",{chat_id:chat,text:"Укажи корректный UID или email пользователя."});return}
+   const found=await pool.query("SELECT id,display_name,email,role FROM users WHERE "+(/^\d+$/.test(key)?"id=$1":"lower(email)=lower($1)"),[key]);
+   if(!found.rowCount||found.rows[0].role==="admin"){await telegramCall("sendMessage",{chat_id:chat,text:"Пользователь не найден. Проверь UID или email."});return}
+   await telegramCall("sendMessage",{chat_id:chat,text:"Пользователь: "+found.rows[0].display_name+" · UID "+found.rows[0].id+"\nОтветь типом и суммой: рабочий 100 или страховой 100 (USDT).",reply_markup:{force_reply:true,selective:true}});
+   return;
+  }
+  if(/Ответь типом и суммой:/i.test(repliedText)){
+   const m=t.match(/^(рабочий|страховой|working|insurance)\s+([0-9]+(?:[.,][0-9]{1,2})?)$/i);
+   const uidMatch=repliedText.match(/UID (\d+)/i),uid=uidMatch&&uidMatch[1];
+   const amount=m?Number(m[2].replace(",",".")):NaN,account=m&&/^(страховой|insurance)$/i.test(m[1])?"insurance":"working";
+   if(!m||!uid||!Number.isFinite(amount)||amount<=0||amount>100000000){await telegramCall("sendMessage",{chat_id:chat,text:"Формат: рабочий 100 или страховой 100. Сумма в USDT."});return}
+   await telegramCreditBalance(chat,uid,account,amount,"Начислено через кнопочную панель Telegram");return;
+  }
+  if(/Введите UID и оборот за 7, 14 и 30 дней/i.test(repliedText)){
+   const m=t.match(/^(\d+)\s+([0-9]+(?:[.,][0-9]{1,2})?)\s+([0-9]+(?:[.,][0-9]{1,2})?)\s+([0-9]+(?:[.,][0-9]{1,2})?)$/);
+   if(!m){await telegramCall("sendMessage",{chat_id:chat,text:"Формат: UID сумма_7д сумма_14д сумма_30д. Пример: 125 15000 32000 58000"});return}
+   const uid=Number(m[1]),values={7:Number(m[2].replace(",",".")),14:Number(m[3].replace(",",".")),30:Number(m[4].replace(",","."))};
+   if(Object.values(values).some(x=>!Number.isFinite(x)||x<0||x>1000000000000)){await telegramCall("sendMessage",{chat_id:chat,text:"Суммы должны быть от 0 до 1 000 000 000 000 ₽."});return}
+   const u=await pool.query("SELECT id,display_name FROM users WHERE id=$1 AND role='user' AND is_deleted=false",[uid]);
+   if(!u.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"Пользователь с UID "+uid+" не найден."});return}
+   const client=await pool.connect();try{await client.query("BEGIN");for(const days of [7,14,30])await client.query("INSERT INTO user_turnover(user_id,period_days,amount_rub,updated_by,updated_at) VALUES($1,$2,$3,NULL,now()) ON CONFLICT(user_id,period_days) DO UPDATE SET amount_rub=EXCLUDED.amount_rub,updated_by=NULL,updated_at=now()",[uid,days,values[days]]);await client.query("COMMIT")}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}
+   await telegramCall("sendMessage",{chat_id:chat,text:"✅ Оборот обновлён: "+u.rows[0].display_name+" · UID "+uid+"\n7 дней: "+values[7].toLocaleString("ru-RU")+" ₽\n14 дней: "+values[14].toLocaleString("ru-RU")+" ₽\n30 дней: "+values[30].toLocaleString("ru-RU")+" ₽"});return;
+  }
+if(update.message.reply_to_message){
   const prompt=String(update.message.reply_to_message.text||"").match(/ответ пользователю UID (\d+)/i);
   if(prompt){
    const uid=prompt[1],body=cleanText(t,2000);
