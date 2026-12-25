@@ -268,6 +268,15 @@ function verifyTelegramWebAppData(initData, botToken) {
     return user;
   } catch { return null; }
 }
+app.post("/api/access/check",async(req,res,next)=>{
+ try{
+  const user=verifyTelegramWebAppData(req.body?.initData,process.env.TELEGRAM_BOT_TOKEN_2||"");
+  if(!user)return res.status(401).json({error:"Не удалось подтвердить Telegram"});
+  const q=await pool.query("SELECT is_blocked,is_deleted,approval_status FROM users WHERE telegram_id=$1 AND role='user' LIMIT 1",[String(user.id)]);
+  if(q.rowCount&&(q.rows[0].is_blocked||q.rows[0].is_deleted||q.rows[0].approval_status==='rejected'))return res.status(403).json({blocked:true,error:"Доступ закрыт администратором"});
+  return res.json({ok:true,known:!!q.rowCount});
+ }catch(e){next(e)}
+});
 app.post("/api/telegram/link",auth,async(req,res,next)=>{
   try {
     const user = verifyTelegramWebAppData(req.body?.initData,process.env.TELEGRAM_BOT_TOKEN_2||"");
