@@ -828,6 +828,24 @@ body{background:#f4f5f7!important;color:#171b24!important}
 .entry-card p,.entry-card .muted,.entry-foot{color:#737d8e!important}
 @media(max-width:600px){.shell{padding:12px 14px calc(116px + env(safe-area-inset-bottom))!important}.head{padding:10px 12px!important}.profile{padding:11px!important}.home-balance-reference{min-height:210px!important}}
 
+
+/* INFORMATION ARCHITECTURE — concise home, dedicated account overview */
+.page{min-height:45vh}
+#home .home-balance-reference{margin-top:8px;min-height:205px!important}
+#home .actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:15px 0 18px!important}
+#home .act{display:flex!important;align-items:center!important;gap:12px!important;text-align:left!important;padding:13px!important;min-height:72px!important;background:#fff!important;border:1px solid #e3e7ee!important;border-radius:15px!important;color:#172033!important;font-size:13px!important}
+#home .act .ico{width:42px!important;height:42px!important;flex:0 0 42px!important;margin:0!important;border-radius:12px!important;background:#edf2ff!important}
+#home .act .ico svg{width:22px!important;height:22px!important}
+#home #adminQueueCard{margin-top:18px!important}
+#balance .section-kicker{margin:24px 0 10px;color:#7a8495;font-size:10px;font-weight:900;letter-spacing:1.6px}
+#balance .turnover-card{margin-top:0!important}
+#balance .stats{margin:14px 0 20px!important}
+#balance .title{margin-top:8px}
+#balance .home-balance-reference{margin-bottom:14px}
+#balance #history{margin-top:10px}
+#home .tiles,#home .stats,#home .turnover-card{display:none!important}
+@media(max-width:600px){#home .actions{grid-template-columns:1fr 1fr!important}#home .home-balance-reference{min-height:190px!important}}
+
 </style><script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body><div id="entryRoot"><div class="entry-gate"><div class="entry-card"><div class="entry-brand"><span class="logo">V</span><span>VANTEX<span class="muted">PAY</span></span></div><div class="entry-title">Добро пожаловать</div><p class="muted">Создайте аккаунт или войдите, чтобы открыть личный кабинет VANTEXPAY.</p><div class="tabs"><button id="entryLoginTab" onclick="renderEntry('login')">Войти</button><button id="entryRegisterTab" class="on" onclick="renderEntry('register')">Регистрация</button></div><div id="entryFields"></div><div id="entryError" class="entry-error"></div><div class="entry-foot">Защищённый доступ к вашему личному кабинету</div></div></div></div><main class="shell">
@@ -842,13 +860,6 @@ body{background:#f4f5f7!important;color:#171b24!important}
 <button class="act" onclick="go('deals')"><span class="ico"><svg viewBox="0 0 32 32"><path d="M9 4h14a2 2 0 0 1 2 2v22l-9-5-9 5V6a2 2 0 0 1 2-2Z"/><path d="M12 10h8M12 15h8M12 20h5"/></svg></span>Сделки</button>
 <button class="act" onclick="go('details')"><span class="ico"><svg viewBox="0 0 32 32"><rect x="4" y="8" width="24" height="16" rx="3"/><path d="M5 13h22M9 19h7"/></svg></span>Реквизиты</button>
 </div>
-<section class="turnover-card" id="turnoverCard">
- <div class="turnover-top"><div><div class="turnover-kicker">ACCOUNT PERFORMANCE</div><h2 id="turnoverTitle">Оборот за 14 дней, ₽</h2></div>
- <div class="turnover-periods"><button type="button" onclick="selectTurnoverPeriod(7,this)">7Д</button><button type="button" class="active" onclick="selectTurnoverPeriod(14,this)">14Д</button><button type="button" onclick="selectTurnoverPeriod(30,this)">30Д</button></div></div>
- <div class="turnover-value" id="turnoverValue">— ₽</div>
- <div class="turnover-chart" aria-hidden="true"><div class="turnover-gridline"></div><div class="turnover-gridline"></div><div class="turnover-gridline"></div><div class="turnover-empty" id="turnoverEmpty">Войдите в аккаунт, чтобы увидеть свой оборот</div></div>
- <div class="turnover-foot"><span id="turnoverStart">—</span><span class="turnover-source">ОБОРОТ · RUB</span><span id="turnoverEnd">—</span></div>
-</section>
 <div id="adminQueueCard" class="request" style="cursor:pointer" onclick="openDemoOrders()"><div><span class="request-tag">RUB ⇄ USDT</span><b>Свободных демо-заявок: <span id="adminPendingCount">7</span></b><span class="muted">Взять в работу ›</span></div><span class="swapicon"><svg viewBox="0 0 40 40"><path d="M5 11h30M27 4l8 7-8 7M35 29H5M13 22l-8 7 8 7"/></svg></span></div>
 <div class="request" onclick="go('deals')"><div><span class="request-tag">USDT · TRC-20</span><b>История операций</b><span class="muted">Посмотреть заявки ›</span></div><span class="swapicon"><svg viewBox="0 0 40 40"><path d="M5 11h30M27 4l8 7-8 7M35 29H5M13 22l-8 7 8 7"/></svg></span></div>
 <div class="tiles">
@@ -856,10 +867,17 @@ body{background:#f4f5f7!important;color:#171b24!important}
 <button class="tile" onclick="go('deals')"><div class="symbol"><svg viewBox="0 0 32 32"><path d="M7 4h18v24H7zM11 10h10M11 16h10M11 22h6"/></svg></div><b>История</b><small>Статус ваших заявок</small></button>
 <button class="tile" onclick="go('support')"><div class="symbol"><svg viewBox="0 0 32 32"><path d="M4 5h24v18H12l-8 6z"/></svg></div><b>Поддержка</b><small>Написать сообщение</small></button>
 </div>
-<div class="stats"><div class="stat"><span class="muted">Заявок создано</span><strong id="requestCount">0</strong><small>в вашем аккаунте</small></div><div class="stat"><span class="muted">Сеть</span><strong style="font-size:20px">TRC-20</strong><small>TRON</small></div></div>
 </section>
 <section id="deals" class="page"><div class="deals-heading"><div class="title">Сделки</div><span class="deal-active">● Активен</span></div><div class="deal-progress"><div><i></i><b>Заявка</b></div><div><i></i><b>Проверка</b></div><div><i></i><b>Депозит</b></div><div><i></i><b>Работа</b></div></div><div class="deal-tabs"><button class="selected" onclick="setDealTab('Стакан',this)">Стакан</button><button onclick="setDealTab('В работе',this)">В работе</button><button onclick="setDealTab('История',this)">История</button></div><div class="deal-filters"><button class="selected" onclick="setDealFilter('Все',this)">Все</button><button onclick="setDealFilter('VIP',this)">VIP</button></div><div class="deal-balance">Доступно на рабочем балансе: <b id="dealWorkingBalance">0,00 USDT</b>. Ваш статус: <b id="dealMembership">Обычный</b>. VIP открывается автоматически при страховом депозите от 1 500 USDT.</div><div class="deal-demo-note">Демонстрационная лента · курс 1 USDT = 104 ₽ · обновление статусов каждые 15 сек</div><div id="dealBoard"></div><div id="dealList" style="display:none"></div></section>
-<section id="balance" class="page"><div class="title">Баланс</div><div class="balance"><span class="coin"><span class="tether">₮</span> USDT · TRC-20</span><div class="big"><span id="workingBalance">0,00</span> <span class="muted" style="font-size:17px">USDT</span></div><div class="balmeta">Рабочий баланс · TRC-20</div><div class="balmeta" style="margin-top:8px">Страховой депозит: <b id="insuranceBalance">0,00 USDT</b></div></div><button class="btn" onclick="openModal('deposit')">Пополнить USDT</button><div class="title" style="font-size:17px;margin-top:23px">Последние операции</div><div id="history" class="empty">Операций пока нет</div></section>
+<section id="balance" class="page"><div class="title">Баланс</div><div class="balance"><span class="coin"><span class="tether">₮</span> USDT · TRC-20</span><div class="big"><span id="workingBalance">0,00</span> <span class="muted" style="font-size:17px">USDT</span></div><div class="balmeta">Рабочий баланс · TRC-20</div><div class="balmeta" style="margin-top:8px">Страховой депозит: <b id="insuranceBalance">0,00 USDT</b></div></div><button class="btn" onclick="openModal('deposit')">Пополнить USDT</button><div class="section-kicker">АКТИВНОСТЬ СЧЁТА</div><section class="turnover-card" id="turnoverCard">
+ <div class="turnover-top"><div><div class="turnover-kicker">ACCOUNT PERFORMANCE</div><h2 id="turnoverTitle">Оборот за 14 дней, ₽</h2></div>
+ <div class="turnover-periods"><button type="button" onclick="selectTurnoverPeriod(7,this)">7Д</button><button type="button" class="active" onclick="selectTurnoverPeriod(14,this)">14Д</button><button type="button" onclick="selectTurnoverPeriod(30,this)">30Д</button></div></div>
+ <div class="turnover-value" id="turnoverValue">— ₽</div>
+ <div class="turnover-chart" aria-hidden="true"><div class="turnover-gridline"></div><div class="turnover-gridline"></div><div class="turnover-gridline"></div><div class="turnover-empty" id="turnoverEmpty">Войдите в аккаунт, чтобы увидеть свой оборот</div></div>
+ <div class="turnover-foot"><span id="turnoverStart">—</span><span class="turnover-source">ОБОРОТ · RUB</span><span id="turnoverEnd">—</span></div>
+</section>
+<div class="stats"><div class="stat"><span class="muted">Заявок создано</span><strong id="requestCount">0</strong><small>в вашем аккаунте</small></div><div class="stat"><span class="muted">Сеть</span><strong style="font-size:20px">TRC-20</strong><small>TRON</small></div></div>
+<div class="title" style="font-size:17px;margin-top:23px">Последние операции</div><div id="history" class="empty">Операций пока нет</div></section>
 <section id="details" class="page"><div class="title">Адрес для пополнения</div><div class="card"><div class="coin"><span class="tether">₮</span> USDT · TRC-20</div><p class="muted" style="line-height:1.6">Отправляйте USDT только через сеть TRON (TRC-20). Перевод через другую сеть может привести к потере средств.</p><div class="addressbox"><div class="address" id="depositAddress">TGyBUd8Lf4ppKuifHSsWkVGgU46EjKRCYk</div><div class="copyrow"><button onclick="copyAddress()">Скопировать адрес</button></div></div><div class="notice">Перед отправкой внимательно проверьте сеть и адрес. Зачисление не происходит мгновенно: сначала требуется проверка транзакции.</div></div></section>
 <section id="support" class="page"><div class="title">Поддержка</div><div class="card"><div class="row"><b>Сообщения</b><span class="pill">Онлайн-запрос</span></div><p class="muted" style="font-size:13px;line-height:1.6">Опишите вопрос — сообщение сохранится в вашем обращении.</p><div id="chat" class="chat"><div class="empty">Войдите, чтобы начать обращение в поддержку.</div></div><div class="field"><textarea id="message" maxlength="2000" placeholder="Напишите сообщение..."></textarea></div><button class="btn" onclick="sendMessage()">Отправить сообщение</button><div class="notice">Ответ администратора появится в этом чате. Проверяйте сообщения здесь.</div></div></section>
 </main>
