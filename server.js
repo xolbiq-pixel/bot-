@@ -477,7 +477,7 @@ async function handleTelegramUpdate(update){
   if(blockAction){
    const uid=Number(blockAction[2]),blocked=blockAction[1]==="block";
    const client=await pool.connect();let target;
-   try{await client.query("BEGIN");const u=await client.query("UPDATE users SET is_blocked=$1 WHERE id=$2 AND role='user' AND is_deleted=false RETURNING id,display_name,telegram_id,telegram_username",[blocked,uid]);if(!u.rowCount){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Пользователь не найден",show_alert:true});return}target=u.rows[0];if(blocked)await client.query("DELETE FROM sessions WHERE user_id=$1",[uid]);await client.query("COMMIT")}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}
+   try{await client.query("BEGIN");const u=await client.query("UPDATE users SET is_blocked=$1 WHERE id=$2 AND role='user' AND is_deleted=false RETURNING id,display_name,telegram_id,telegram_username",[blocked,uid]);if(!u.rowCount){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Пользователь не найден",show_alert:true});return}target=u.rows[0];/* Keep sessions so auth middleware can return 403 for blocked accounts. */await client.query("COMMIT")}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}
    await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:blocked?"Доступ заблокирован":"Доступ восстановлен"});
    if(blocked&&target.telegram_id){try{await restrictBlockedTelegramChat(target.telegram_id);await telegramCall("sendMessage",{chat_id:String(target.telegram_id),text:"⛔ <b>Доступ закрыт</b>\n\nАккаунт SOLANKS PAY деактивирован администратором. Использование сервиса недоступно.",parse_mode:"HTML",reply_markup:{remove_keyboard:true}})}catch(e){console.error("Blocked-user Telegram restriction failed:",e.message)}}
    await telegramCall("sendMessage",{chat_id:chatId,text:(blocked?"🔒 Пользователь заблокирован":"🔓 Пользователь разблокирован")+"\n"+target.display_name+" · UID "+target.id});
@@ -489,7 +489,7 @@ async function handleTelegramUpdate(update){
    try{await client.query("BEGIN");const u=await client.query("SELECT id,display_name,email,approval_status FROM users WHERE id=$1 AND role='user' FOR UPDATE",[uid]);
     if(!u.rowCount||u.rows[0].approval_status!=="pending"){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Заявка уже обработана",show_alert:true});return;}
     if(action==="approve"){result=await client.query("UPDATE users SET approval_status='approved',is_blocked=false WHERE id=$1 RETURNING id",[uid]);}
-    else{result=await client.query("UPDATE users SET approval_status='rejected',is_blocked=true WHERE id=$1 RETURNING id",[uid]);await client.query("DELETE FROM sessions WHERE user_id=$1",[uid]);}
+    else{result=await client.query("UPDATE users SET approval_status='rejected',is_blocked=true WHERE id=$1 RETURNING id",[uid]);/* Keep sessions so rejected accounts receive 403 on app access. */}
     await client.query("COMMIT");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:action==="approve"?"Одобрено":"Отклонено"});
     await telegramCall("sendMessage",{chat_id:chatId,text:action==="approve"?"✅ Регистрация одобрена. Пользователь UID "+uid+" теперь может войти.":"❌ Регистрация UID "+uid+" отклонена. Доступ закрыт."});
    }catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}return;
