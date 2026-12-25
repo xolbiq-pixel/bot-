@@ -430,6 +430,11 @@ app.post("/api/support/messages",auth,async(req,res,next)=>{
 });
 function telegramSecret(){return crypto.createHash("sha256").update((process.env.TELEGRAM_BOT_TOKEN_2||"")+":vantexpay-webhook").digest("hex")}
 async function telegramCall(method,payload){const token=process.env.TELEGRAM_BOT_TOKEN_2;if(!token)throw new Error("TELEGRAM_BOT_TOKEN_2 is not configured");const r=await fetch("https://api.telegram.org/bot"+token+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});const data=await r.json();if(!data.ok)throw new Error(data.description||"Telegram API error");return data.result}
+async function restrictBlockedTelegramChat(chatId){
+ const id=String(chatId);
+ try{await telegramCall("deleteMyCommands",{scope:{type:"chat",chat_id:Number(id)}})}catch(e){console.error("Blocked chat command cleanup failed:",e.message)}
+ try{await telegramCall("setChatMenuButton",{chat_id:Number(id),menu_button:{type:"default"}})}catch(e){console.error("Blocked chat menu cleanup failed:",e.message)}
+}
 async function notifyTelegramNewUser(user){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;
  await telegramCall("sendMessage",{chat_id:adminId,text:"🆕 Заявка на регистрацию сервис\n\nUID: "+user.id+"\nИмя: "+user.display_name+"\nEmail: "+user.email+"\n\nПользователь не получит доступ, пока ты не примешь решение.",reply_markup:{inline_keyboard:[[{text:"✅ Одобрить",callback_data:"vtx_reg_approve_"+user.id},{text:"❌ Отклонить",callback_data:"vtx_reg_reject_"+user.id}]]}});
@@ -462,6 +467,8 @@ async function handleTelegramUpdate(update){
   const q=update.callback_query,chatId=q.message?.chat?.id,fromId=String(q.from?.id||"");
   const publicAction=String(q.data||"");
   if(fromId!==adminId){
+   const blocked=await pool.query("SELECT is_blocked,is_deleted FROM users WHERE telegram_id=$1",[fromId]);
+   if(blocked.rowCount&&(blocked.rows[0].is_blocked||blocked.rows[0].is_deleted)){await restrictBlockedTelegramChat(chatId);await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Доступ закрыт",show_alert:true});return}
    if(publicAction==="vtx_public_profile"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramCall("sendMessage",{chat_id:chatId,text:"👤 Профиль сервис\nОткройте приложение, чтобы посмотреть данные аккаунта, баланс и историю операций.",reply_markup:{inline_keyboard:[[{text:"Открыть профиль",web_app:{url:MINI_APP_URL}}]]}});return}
    if(publicAction==="vtx_public_help"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramCall("sendMessage",{chat_id:chatId,text:"💬 Поддержка сервис\nОткройте приложение и перейдите в раздел поддержки, чтобы написать нам."});return}
    await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Нет доступа",show_alert:true});return;
@@ -472,7 +479,7 @@ async function handleTelegramUpdate(update){
    const client=await pool.connect();let target;
    try{await client.query("BEGIN");const u=await client.query("UPDATE users SET is_blocked=$1 WHERE id=$2 AND role='user' AND is_deleted=false RETURNING id,display_name,telegram_id,telegram_username",[blocked,uid]);if(!u.rowCount){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Пользователь не найден",show_alert:true});return}target=u.rows[0];if(blocked)await client.query("DELETE FROM sessions WHERE user_id=$1",[uid]);await client.query("COMMIT")}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}
    await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:blocked?"Доступ заблокирован":"Доступ восстановлен"});
-   if(blocked&&target.telegram_id){try{await telegramCall("sendMessage",{chat_id:String(target.telegram_id),text:"⛔ Доступ к SOLANKS PAY закрыт администратором. Вход и использование приложения недоступны."})}catch(e){console.error("Blocked-user Telegram notice failed:",e.message)}}
+   if(blocked&&target.telegram_id){try{await restrictBlockedTelegramChat(target.telegram_id);await telegramCall("sendMessage",{chat_id:String(target.telegram_id),text:"⛔ <b>Доступ закрыт</b>\n\nАккаунт SOLANKS PAY деактивирован администратором. Использование сервиса недоступно.",parse_mode:"HTML",reply_markup:{remove_keyboard:true}})}catch(e){console.error("Blocked-user Telegram restriction failed:",e.message)}}
    await telegramCall("sendMessage",{chat_id:chatId,text:(blocked?"🔒 Пользователь заблокирован":"🔓 Пользователь разблокирован")+"\n"+target.display_name+" · UID "+target.id});
    return;
   }
@@ -531,7 +538,7 @@ async function handleTelegramUpdate(update){
  const chat=update.message.chat.id,t=String(update.message.text||"").trim();
  if(!t)return;
  const blockedTelegramUser=await pool.query("SELECT is_blocked,is_deleted FROM users WHERE telegram_id=$1",[fromId]);
- if(blockedTelegramUser.rowCount&&(blockedTelegramUser.rows[0].is_blocked||blockedTelegramUser.rows[0].is_deleted)){await telegramCall("sendMessage",{chat_id:chat,text:"Доступ к сервис для этого аккаунта закрыт."});return;}
+ if(blockedTelegramUser.rowCount&&(blockedTelegramUser.rows[0].is_blocked||blockedTelegramUser.rows[0].is_deleted)){await restrictBlockedTelegramChat(chat);return;}
  const incomingCommand=t.split(/\s+/)[0].split("@")[0].toLowerCase();
  if(fromId!==adminId){
   if(incomingCommand==="/profile"){
