@@ -587,7 +587,7 @@ async function handleTelegramUpdate(update){
    const u=await pool.query("SELECT id,display_name FROM users WHERE id=$1 AND role='user' AND is_deleted=false",[uid]);
    if(!u.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"Пользователь с UID "+uid+" не найден."});return}
    const client=await pool.connect();try{await client.query("BEGIN");for(const days of [7,14,30])await client.query("INSERT INTO user_turnover(user_id,period_days,amount_rub,updated_by,updated_at) VALUES($1,$2,$3,NULL,now()) ON CONFLICT(user_id,period_days) DO UPDATE SET amount_rub=EXCLUDED.amount_rub,updated_by=NULL,updated_at=now()",[uid,days,values[days]]);await client.query("COMMIT")}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}
-   await telegramCall("sendMessage",{chat_id:chat,text:"✅ Оборот обновлён: "+u.rows[0].display_name+" · UID "+uid+"\n7 дней: "+values[7].toLocaleString("ru-RU")+" ₽\n14 дней: "+values[14].toLocaleString("ru-RU")+" ₽\n30 дней: "+values[30].toLocaleString("ru-RU")+" ₽"});return;
+   await telegramCall("sendMessage",{chat_id:chat,text:"✅ Оборот обновлён: "+u.rows[0].display_name+" · UID "+uid+"\n7 дней: "+values[7].toLocaleString("ru-RU")+" ₽\n14 дней: "+values[14].toLocaleString("ru-RU")+" ₽\n30 дней: "+values[30].toLocaleString("ru-RU")+" ₽",reply_markup:telegramAdminKeyboard()});return;
   }
 if(update.message.reply_to_message){
  }
