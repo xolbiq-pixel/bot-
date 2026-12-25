@@ -504,6 +504,18 @@ async function handleTelegramUpdate(update){
   }
   const supportUser=String(q.data||"").match(/^vtx_support_user_(\d+)$/);
   if(supportUser){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramCall("sendMessage",{chat_id:chatId,text:"Карточка пользователя: /user "+supportUser[1]});return}
+  const userPage=String(q.data||"").match(/^vtx_users_page_(\d+)$/);
+  if(userPage){
+   const page=Math.max(0,Number(userPage[1])||0),limit=10,offset=page*limit;
+   const total=await pool.query("SELECT COUNT(*)::int AS total FROM users WHERE role='user' AND is_deleted=false");
+   const rows=await pool.query("SELECT id,display_name FROM users WHERE role='user' AND is_deleted=false ORDER BY id DESC LIMIT $1 OFFSET $2",[limit,offset]);
+   const pages=Math.max(1,Math.ceil(total.rows[0].total/limit));
+   const keyboard=rows.rows.map(u=>[{text:u.display_name+" · UID "+u.id,callback_data:"vtx_admin_user_"+u.id}]);
+   const nav=[];if(page>0)nav.push({text:"⬅️ Назад",callback_data:"vtx_users_page_"+(page-1)});if(page+1<pages)nav.push({text:"Вперёд ➡️",callback_data:"vtx_users_page_"+(page+1)});if(nav.length)keyboard.push(nav);
+   await telegramCall("answerCallbackQuery",{callback_query_id:q.id});
+   await telegramCall("sendMessage",{chat_id:chatId,text:"👥 Пользователи · страница "+(page+1)+" из "+pages+"\nВсего: "+total.rows[0].total+"\nПоказаны "+(offset+1)+"–"+(offset+rows.rowCount)+" из "+total.rows[0].total,reply_markup:{inline_keyboard:keyboard}});
+   return;
+  }
   const adminUser=String(q.data||"").match(/^vtx_admin_user_(\d+)$/);
   if(adminUser){const u=await pool.query("SELECT id,display_name,email,working_balance,insurance_balance,reserved_balance,is_blocked FROM users WHERE id=$1 AND role='user' AND is_deleted=false",[adminUser[1]]);await telegramCall("answerCallbackQuery",{callback_query_id:q.id});if(!u.rowCount){await telegramCall("sendMessage",{chat_id:chatId,text:"Пользователь не найден."});return;}const v=u.rows[0];await telegramCall("sendMessage",{chat_id:chatId,text:"👤 "+v.display_name+"\nUID: "+v.id+"\nEmail: "+v.email+"\nСтатус: "+(v.is_blocked?"Заблокирован":"Активен")+"\n\nРабочий баланс: "+v.working_balance+" USDT\nСтраховой: "+v.insurance_balance+" USDT\nРезерв: "+v.reserved_balance+" USDT",reply_markup:{inline_keyboard:[[{text:v.is_blocked?"🔓 Разблокировать":"🔒 Заблокировать",callback_data:"vtx_user_"+(v.is_blocked?"unblock":"block")+"_"+v.id}],[{text:"💳 Начислить рабочий",callback_data:"vtx_give_working_"+v.id},{text:"🛡 Начислить страховой",callback_data:"vtx_give_insurance_"+v.id}],[{text:"📈 Изменить оборот",callback_data:"vtx_set_turnover_"+v.id}]]}});return;}
   const quickGive=String(q.data||"").match(/^vtx_give_(working|insurance)_(\d+)$/);
@@ -600,9 +612,12 @@ if(update.message.reply_to_message){
   return;
  }
  if(t==="👥 Пользователи"){
-  const rows=await pool.query("SELECT id,display_name FROM users WHERE role='user' AND is_deleted=false ORDER BY id DESC LIMIT 10");
-  if(!rows.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"Пользователей пока нет."});return;}
-  await telegramCall("sendMessage",{chat_id:chat,text:"👥 Последние пользователи:",reply_markup:{inline_keyboard:rows.rows.map(u=>[{text:u.display_name+" · UID "+u.id,callback_data:"vtx_admin_user_"+u.id}])}});return;
+  const total=await pool.query("SELECT COUNT(*)::int AS total FROM users WHERE role='user' AND is_deleted=false");
+  if(!total.rows[0].total){await telegramCall("sendMessage",{chat_id:chat,text:"Пользователей пока нет."});return;}
+  const rows=await pool.query("SELECT id,display_name FROM users WHERE role='user' AND is_deleted=false ORDER BY id DESC LIMIT 10 OFFSET 0");
+  const pages=Math.max(1,Math.ceil(total.rows[0].total/10)),keyboard=rows.rows.map(u=>[{text:u.display_name+" · UID "+u.id,callback_data:"vtx_admin_user_"+u.id}]);
+  if(pages>1)keyboard.push([{text:"Вперёд ➡️",callback_data:"vtx_users_page_1"}]);
+  await telegramCall("sendMessage",{chat_id:chat,text:"👥 Пользователи · страница 1 из "+pages+"\nВсего: "+total.rows[0].total+"\nПоказаны 1–"+rows.rowCount+" из "+total.rows[0].total,reply_markup:{inline_keyboard:keyboard}});return;
  }
  if(t==="💳 Начислить баланс"){await telegramCall("sendMessage",{chat_id:chat,text:"Введите UID или email пользователя:",reply_markup:{force_reply:true,selective:true}});return;}
  if(t==="📈 Оборот"){await telegramCall("sendMessage",{chat_id:chat,text:"Введите UID и оборот за 7, 14 и 30 дней через пробел.\nПример: 125 15000 32000 58000",reply_markup:{force_reply:true,selective:true}});return;}
