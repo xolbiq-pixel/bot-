@@ -476,7 +476,7 @@ async function handleTelegramUpdate(update){
     await telegramCall("sendMessage",{chat_id:chatId,text:action==="approve"?"✅ Регистрация одобрена. Пользователь UID "+uid+" теперь может войти.":"❌ Регистрация UID "+uid+" отклонена. Доступ закрыт."});
    }catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}return;
   }
-  const supportReply=String(q.data||"").match(/^vtx_support_reply_(\\d+)$/);
+  const supportReply=String(q.data||"").match(/^vtx_support_reply_(\d+)$/);
   if(supportReply){
    const uid=supportReply[1],user=await pool.query("SELECT id FROM users WHERE id=$1",[supportReply[1]]);
    if(!user.rowCount){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Пользователь не найден",show_alert:true});return}
