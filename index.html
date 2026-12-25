@@ -770,6 +770,64 @@ body:before,body:after{display:none!important}
 @media(max-width:390px){.shell{padding-left:14px!important;padding-right:14px!important}.actions{gap:7px!important}.act{padding:10px!important;font-size:12px!important}.home-balance-reference .big{font-size:49px!important}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
+
+/* ATELIER contrast + component normalization patch */
+html,body{background:#f4f5f7!important;color:#171b24!important}
+body{background:#f4f5f7!important;color:#171b24!important}
+.shell{background:#f4f5f7!important;color:#171b24!important;max-width:560px!important;padding:16px 18px calc(118px + env(safe-area-inset-bottom))!important}
+.head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;padding:12px 14px!important;margin:0 0 15px!important;background:#fff!important;border:1px solid #e3e7ee!important;border-radius:18px!important;box-shadow:0 4px 18px #17243b0a!important}
+.head:before,.head:after{display:none!important;content:none!important}
+.brand,.brand>span:last-child,.brand .muted{color:#172033!important;opacity:1!important;text-shadow:none!important}
+.brand{font-size:20px!important;font-weight:900!important;letter-spacing:-.7px!important}
+.logo,.avatar{background:#2457e6!important;color:#fff!important;border:0!important;box-shadow:none!important}
+.logo{width:44px!important;height:44px!important;border-radius:13px!important}
+.head button,.round{background:#f0f3f8!important;color:#172033!important;border:1px solid #dfe4ed!important;box-shadow:none!important;border-radius:13px!important}
+#authbar{background:transparent!important;border:0!important;border-bottom:1px solid #dfe4ed!important;border-radius:0!important;padding:8px 2px 13px!important;margin:0 0 14px!important}
+#authstate{color:#737d8e!important}
+#authbar button{color:#2457e6!important}
+.profile{display:flex!important;align-items:center!important;gap:12px!important;padding:13px!important;margin:0 0 17px!important;background:#fff!important;border:1px solid #e3e7ee!important;border-radius:17px!important;box-shadow:0 3px 14px #17243b08!important;color:#172033!important}
+.profile .info{min-width:0!important;flex:1!important}
+.profile .info b,.profile #profileName{color:#172033!important;font-size:15px!important;font-weight:850!important}
+.profile .info .muted,.profile #profileMeta{color:#737d8e!important;font-size:12px!important}
+.profile .avatar{width:48px!important;height:48px!important;flex:0 0 48px!important;border-radius:13px!important}
+.profile .pill,.profile #membershipBadge{background:#edf2ff!important;border:1px solid #d5e0ff!important;color:#2457e6!important;border-radius:10px!important;font-size:11px!important;padding:8px 10px!important}
+.profile .vip-client-icon{background:#fff5df!important;border-color:#f1dfb8!important;color:#94620f!important}
+.page{color:#172033!important}
+.title,.page h2,.page h3{color:#172033!important}
+.muted{color:#737d8e!important}
+.balance:not(.home-balance-reference),.card,.request,.tile,.stat,.item,.deal-card,.demo-orders{background:#fff!important;color:#172033!important;border:1px solid #e3e7ee!important;box-shadow:0 3px 14px #17243b08!important}
+.home-balance-reference{background:#172b58!important;color:#fff!important;border:0!important;box-shadow:0 12px 28px #172b5822!important}
+.home-balance-reference .big{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important}
+.home-balance-reference .home-balance-meta,.home-balance-reference .network-label{color:#c4cfea!important}
+.home-balance-reference .home-balance-meta b{color:#fff!important}
+.home-balance-reference .coin{background:#ffffff16!important;border-color:#ffffff30!important;color:#fff!important}
+.home-balance-reference .tether{background:#fff!important;color:#172b58!important}
+.act{color:#172033!important}
+.act .ico,.tile .symbol{background:#edf2ff!important;border:1px solid #d5e0ff!important;color:#2457e6!important;box-shadow:none!important}
+.act .ico svg,.tile .symbol svg{stroke:#2457e6!important}
+.tile b,.request b,.item b,.deal-card b{color:#172033!important}
+.tile small,.request .muted,.item .muted,.deal-method,.deal-usdt-label{color:#737d8e!important}
+.field label{color:#596579!important}
+.field input,.field select,.field textarea{background:#fff!important;color:#172033!important;border:1px solid #dfe4ed!important}
+.btn,.deal-take{background:#2457e6!important;color:#fff!important;box-shadow:none!important}
+.outline,.tabs button,.deal-tabs button,.deal-filters button{background:#f5f7fa!important;color:#344158!important;border-color:#dfe4ed!important}
+.tabs button.on,.deal-tabs button.selected,.deal-filters button.selected{background:#edf2ff!important;color:#2457e6!important;border-color:#cbd8ff!important}
+.addressbox{background:#f0f4ff!important;border-color:#d5e0ff!important}
+.address{color:#2349b8!important}
+.notice{background:#f7f8fa!important;color:#596579!important;border-color:#e3e7ee!important}
+.chat .bubble{background:#f0f3f8!important;color:#172033!important;border-color:#e1e5ed!important}
+.chat .bubble.mine{background:#eaf0ff!important;color:#2349b8!important;border-color:#d5e0ff!important}
+.bubble small{color:#737d8e!important}
+.bottom{background:#171b24!important;border:1px solid #303846!important;box-shadow:0 10px 28px #11182730!important}
+.bottom button{color:#aab3c2!important}
+.bottom button.active{color:#fff!important}
+.bottom button.active i{background:#2457e6!important;color:#fff!important}
+.entry-gate{background:#f4f5f7!important}
+.entry-card{background:#fff!important;color:#172033!important;border-color:#e3e7ee!important;box-shadow:0 18px 55px #17243b12!important}
+.entry-brand,.entry-title,.entry-card b{color:#172033!important}
+.entry-card p,.entry-card .muted,.entry-foot{color:#737d8e!important}
+@media(max-width:600px){.shell{padding:12px 14px calc(116px + env(safe-area-inset-bottom))!important}.head{padding:10px 12px!important}.profile{padding:11px!important}.home-balance-reference{min-height:210px!important}}
+
 </style><script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body><div id="entryRoot"><div class="entry-gate"><div class="entry-card"><div class="entry-brand"><span class="logo">V</span><span>VANTEX<span class="muted">PAY</span></span></div><div class="entry-title">Добро пожаловать</div><p class="muted">Создайте аккаунт или войдите, чтобы открыть личный кабинет VANTEXPAY.</p><div class="tabs"><button id="entryLoginTab" onclick="renderEntry('login')">Войти</button><button id="entryRegisterTab" class="on" onclick="renderEntry('register')">Регистрация</button></div><div id="entryFields"></div><div id="entryError" class="entry-error"></div><div class="entry-foot">Защищённый доступ к вашему личному кабинету</div></div></div></div><main class="shell">
