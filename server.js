@@ -466,6 +466,16 @@ async function handleTelegramUpdate(update){
    if(publicAction==="vtx_public_help"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramCall("sendMessage",{chat_id:chatId,text:"💬 Поддержка сервис\nОткройте приложение и перейдите в раздел поддержки, чтобы написать нам."});return}
    await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Нет доступа",show_alert:true});return;
   }
+  const blockAction=String(q.data||"").match(/^vtx_user_(block|unblock)_(\d+)$/);
+  if(blockAction){
+   const uid=Number(blockAction[2]),blocked=blockAction[1]==="block";
+   const client=await pool.connect();let target;
+   try{await client.query("BEGIN");const u=await client.query("UPDATE users SET is_blocked=$1 WHERE id=$2 AND role='user' AND is_deleted=false RETURNING id,display_name,telegram_id,telegram_username",[blocked,uid]);if(!u.rowCount){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Пользователь не найден",show_alert:true});return}target=u.rows[0];if(blocked)await client.query("DELETE FROM sessions WHERE user_id=$1",[uid]);await client.query("COMMIT")}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}
+   await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:blocked?"Доступ заблокирован":"Доступ восстановлен"});
+   if(blocked&&target.telegram_id){try{await telegramCall("sendMessage",{chat_id:String(target.telegram_id),text:"⛔ Доступ к SOLANKS PAY закрыт администратором. Вход и использование приложения недоступны."})}catch(e){console.error("Blocked-user Telegram notice failed:",e.message)}}
+   await telegramCall("sendMessage",{chat_id:chatId,text:(blocked?"🔒 Пользователь заблокирован":"🔓 Пользователь разблокирован")+"\n"+target.display_name+" · UID "+target.id});
+   return;
+  }
   const registration=String(q.data||"").match(/^vtx_reg_(approve|reject)_(\d+)$/);
   if(registration){
    const action=registration[1],uid=registration[2],client=await pool.connect();let result;
@@ -611,7 +621,7 @@ if(update.message.reply_to_message){
   const x=await pool.query("SELECT id,display_name,email,working_balance,insurance_balance,reserved_balance FROM users WHERE "+(/^\d+$/.test(key)?"id=$1":"lower(email)=lower($1)"),[key]);
   if(!x.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"Пользователь "+key+" не найден."});return}
   const v=x.rows[0];
-  await telegramCall("sendMessage",{chat_id:chat,text:"👤 Пользователь: "+v.display_name+"\nUID: "+v.id+"\nEmail: "+v.email+"\n\nРабочий баланс: "+v.working_balance+" USDT\nСтраховой депозит: "+v.insurance_balance+" USDT\nРезерв: "+v.reserved_balance+" USDT\n\nНачислить по UID или email:\n/give "+v.id+" working 100\n/give "+v.id+" insurance 100"});
+  await telegramCall("sendMessage",{chat_id:chat,text:"👤 Пользователь: "+v.display_name+"\nUID: "+v.id+"\nEmail: "+v.email+"\n\nРабочий баланс: "+v.working_balance+" USDT\nСтраховой депозит: "+v.insurance_balance+" USDT\nРезерв: "+v.reserved_balance+" USDT\n\nНачислить по UID или email:\n/give "+v.id+" working 100\n/give "+v.id+" insurance 100",reply_markup:{inline_keyboard:[[{text:"🔒 Заблокировать",callback_data:"vtx_user_block_"+v.id},{text:"🔓 Разблокировать",callback_data:"vtx_user_unblock_"+v.id}]]}});
   return;
  }
  if(command==="/turnover"){
