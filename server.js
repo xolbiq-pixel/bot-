@@ -498,6 +498,8 @@ async function handleTelegramUpdate(update){
  const fromId=String(update.message.from?.id||"");
  const chat=update.message.chat.id,t=String(update.message.text||"").trim();
  if(!t)return;
+ const blockedTelegramUser=await pool.query("SELECT is_blocked,is_deleted FROM users WHERE telegram_id=$1",[fromId]);
+ if(blockedTelegramUser.rowCount&&(blockedTelegramUser.rows[0].is_blocked||blockedTelegramUser.rows[0].is_deleted)){await telegramCall("sendMessage",{chat_id:chat,text:"Доступ к VANTEXPAY для этого аккаунта закрыт."});return;}
  const incomingCommand=t.split(/\s+/)[0].split("@")[0].toLowerCase();
  if(fromId!==adminId){
   if(incomingCommand==="/profile"){
