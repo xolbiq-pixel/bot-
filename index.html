@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080a10"><title>Личный кабинет</title>
 <style>
 :root{color-scheme:dark;--bg:#08090b;--panel:#111316;--panel2:#17191d;--line:#292a2d;--gold:#c8a96a;--gold2:#e7d09a;--white:#f4f1e9;--muted:#92918c;--green:#88a998;--red:#c77d78}
@@ -148,6 +148,9 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}
 .entry-brand{display:flex;align-items:center;gap:10px;margin-bottom:30px;color:var(--white);font-size:18px;font-weight:900}.entry-title{margin-bottom:8px;color:var(--white);font-size:28px;font-weight:850;letter-spacing:-1px}.entry-card p{color:var(--muted);font-size:11px;line-height:1.6}.entry-card .tabs{margin:18px 0}.entry-error{min-height:18px;margin-top:9px;color:#dc8b83;font-size:10px}.entry-foot{margin-top:25px;color:var(--muted);font-size:9px;text-align:center}
 @media(min-width:700px){.shell{max-width:780px;padding-left:28px;padding-right:28px}.page.active{max-width:650px;margin:0 auto}.bottom{max-width:560px}.home-balance-reference{min-height:220px}.home-actions{gap:12px}}
 @media(max-width:390px){.shell{padding-left:13px;padding-right:13px}.home-balance-reference{min-height:180px;padding:16px}.home-balance-reference .big{font-size:44px;margin:20px 0 14px}.home-balance-meta{gap:6px 12px;font-size:8px}.home-balance-meta b{font-size:9px}.home-action{min-height:69px;padding:9px}.bottom{width:calc(100% - 16px)}.bottom button{font-size:7px}}
+/* Keep the mini app vertically scrollable without horizontal swipes or pinch zoom */
+html,body{touch-action:pan-y;overscroll-behavior-x:none}
+button,a,[role="button"],input,textarea,select{touch-action:manipulation}
 /* Telegram Mini App: keep the entry screen inside the actual phone viewport */
 html,body{width:100%;max-width:100%;overflow-x:hidden}
 body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
