@@ -255,7 +255,7 @@ app.post("/api/requests",auth,async(req,res,next)=>{
       const balanceCheck=await client.query("SELECT working_balance FROM users WHERE id=$1 FOR UPDATE",[req.user.id]);
       if(!balanceCheck.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Пользователь не найден"});}
       const currentWorkingBalance=Number(balanceCheck.rows[0].working_balance);
-      if(currentWorkingBalance<=300){await client.query("ROLLBACK");return res.status(400).json({error:"Для работы необходим рабочий баланс свыше 300 USDT"});}if(currentWorkingBalance>300){await client.query("ROLLBACK");return res.status(400).json({error:"Для вывода обратитесь в поддержку"});}
+      if(currentWorkingBalance<=300){await client.query("ROLLBACK");return res.status(400).json({error:"Для работы необходим рабочий баланс свыше 300 USDT"});}if(currentWorkingBalance>300){await client.query("ROLLBACK");return res.status(400).json({error:"Обратитесь в поддержку"});}
       const reserve=await client.query("UPDATE users SET working_balance=working_balance-$1,reserved_balance=reserved_balance+$1 WHERE id=$2 AND working_balance >= $1 RETURNING id",[amount,req.user.id]);
       if(!reserve.rowCount){await client.query("ROLLBACK");return res.status(400).json({error:"Недостаточно средств на рабочем балансе для вывода"})}
     }
