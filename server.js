@@ -263,7 +263,7 @@ app.post("/api/requests",auth,async(req,res,next)=>{
     item=q.rows[0];await client.query("COMMIT");
   }catch(e){await client.query("ROLLBACK");if(e.code==="23505"&&e.constraint==="demo_requests_txid_unique")return res.status(409).json({error:"Этот TXID уже использован в другой заявке. Один перевод можно подтвердить только один раз."});return next(e)}
   finally{client.release()}
-  notifyTelegramDeposit(item,req.user).catch(err=>console.error("Telegram notification failed:",err.message));
+  try{await notifyTelegramDeposit(item,req.user)}catch(err){console.error("Telegram deposit notification failed:",err.message)}
   res.status(201).json({item,notice:"Заявка создана. Ожидайте проверки администратором."});
 });
 
