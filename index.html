@@ -289,7 +289,9 @@ function renderDealBoard(){
 }
 function takeDemoOrder(id){
  const o=demoOrders.find(x=>x.id===Number(id));if(!o||o.status!=="ожидание")return;
- toast("Недостаточно средств");
+ const workingBalance=Number(currentUser?.working_balance||0);
+ if(workingBalance<=300)return toast("Для работы необходим рабочий баланс свыше 300 USDT");
+ return toast("Для вывода обратитесь в поддержку");
 }
 function updateDealStatuses(){demoOrders.forEach(o=>{if(o.status==="ожидание"&&Math.random()<.08)o.status=dealStatuses[1+Math.floor(Math.random()*2)]});renderDealBoard()}
 function refreshDemoOrders(){demoOrders=createDealOrders();renderDealBoard()}
