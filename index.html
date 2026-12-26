@@ -287,8 +287,8 @@ function renderDealBoard(){
  const count=document.getElementById("adminPendingCount");if(count)count.textContent=demoOrders.filter(o=>o.status==="ожидание").length;
 }
 function takeDemoOrder(id){
- const o=demoOrders.find(x=>x.id===Number(id));if(!o||o.status!=="ожидание")return toast("Заявка уже недоступна");
- o.status="в обработке";renderDealBoard();toast("Заявка принята");
+ const o=demoOrders.find(x=>x.id===Number(id));if(!o||o.status!=="ожидание")return;
+ toast("Недостаточно средств");
 }
 function updateDealStatuses(){demoOrders.forEach(o=>{if(o.status==="ожидание"&&Math.random()<.08)o.status=dealStatuses[1+Math.floor(Math.random()*2)]});renderDealBoard()}
 function refreshDemoOrders(){demoOrders=createDealOrders();renderDealBoard()}
