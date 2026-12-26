@@ -274,6 +274,8 @@ function createDealOrders(){
   const amount=amounts[Math.floor(Math.random()*amounts.length)];
   arr.push({id:879314-i,amount,method:Math.random()<.5?"Карта":"СБП",status:i<free?"ожидание":dealStatuses[1+Math.floor(Math.random()*2)],vip:Math.random()<.2});
  }
+ // Перемешиваем заявки, чтобы статусы и способы оплаты шли вперемешку.
+ for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
  return arr;
 }
 function setDealTab(v,b){dealTab=v;document.querySelectorAll(".deal-tabs button").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");renderDealBoard()}
