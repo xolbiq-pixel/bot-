@@ -485,7 +485,35 @@ app.post("/api/support/messages",auth,async(req,res,next)=>{
   }catch(e){next(e)}
 });
 function telegramSecret(){return crypto.createHash("sha256").update((process.env.TELEGRAM_BOT_TOKEN_2||"")+":vantexpay-webhook").digest("hex")}
-async function telegramCall(method,payload){const token=process.env.TELEGRAM_BOT_TOKEN_2;if(!token)throw new Error("TELEGRAM_BOT_TOKEN_2 is not configured");const r=await fetch("https://api.telegram.org/bot"+token+"/"+method,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});const data=await r.json();if(!data.ok)throw new Error(data.description||"Telegram API error");return data.result}
+async function telegramCall(method,payload){
+ const token=process.env.TELEGRAM_BOT_TOKEN_2;
+ if(!token)throw new Error("TELEGRAM_BOT_TOKEN_2 is not configured");
+ const url="https://api.telegram.org/bot"+token+"/"+method;
+ const delays=[700,1500,3000];
+ let lastError;
+ for(let attempt=0;attempt<4;attempt++){
+  try{
+   const response=await fetch(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
+   let data;
+   try{data=await response.json()}catch(parseError){throw new Error("Telegram returned an invalid response: "+parseError.message)}
+   if(response.ok&&data.ok)return data.result;
+   const code=Number(data.error_code||response.status);
+   const retryable=code===429||code>=500;
+   const error=new Error(data.description||("Telegram HTTP "+response.status));
+   if(!retryable||attempt===3)throw error;
+   const retryAfter=Number(data.parameters?.retry_after);
+   const waitMs=retryAfter>0?Math.min(retryAfter*1000,10000):delays[attempt];
+   lastError=error;
+   await new Promise(resolve=>setTimeout(resolve,waitMs));
+  }catch(error){
+   lastError=error;
+   const transient=!(error.message||"").startsWith("Telegram HTTP ")&&!(error.message||"").startsWith("Bad Request")&&!(error.message||"").startsWith("Unauthorized")&&!(error.message||"").startsWith("Forbidden")&&!(error.message||"").startsWith("Conflict");
+   if(!transient||attempt===3)throw error;
+   await new Promise(resolve=>setTimeout(resolve,delays[attempt]));
+  }
+ }
+ throw lastError||new Error("Telegram request failed");
+}
 async function restrictBlockedTelegramChat(chatId){
  const id=String(chatId);
  try{await telegramCall("deleteMyCommands",{scope:{type:"chat",chat_id:Number(id)}})}catch(e){console.error("Blocked chat command cleanup failed:",e.message)}
