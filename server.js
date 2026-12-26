@@ -127,6 +127,23 @@ async function migrate() {
     CREATE INDEX IF NOT EXISTS support_messages_unread_idx ON support_messages(is_read, created_at DESC);
     CREATE TABLE IF NOT EXISTS admin_balance_adjustments (id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,account TEXT NOT NULL CHECK(account IN ('working','insurance')),amount NUMERIC(18,2) NOT NULL CHECK(amount>0),note TEXT,admin_telegram_id BIGINT,admin_user_id BIGINT REFERENCES users(id),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
     CREATE INDEX IF NOT EXISTS admin_balance_adjustments_created_idx ON admin_balance_adjustments(created_at DESC);
+    CREATE TABLE IF NOT EXISTS public_orders (
+      id BIGSERIAL PRIMARY KEY,
+      amount_rub NUMERIC(18,2) NOT NULL CHECK(amount_rub>0),
+      rate NUMERIC(18,4) NOT NULL CHECK(rate>0),
+      usdt_amount NUMERIC(18,2) NOT NULL CHECK(usdt_amount>0),
+      method TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','claimed','completed','expired','cancelled')),
+      claimed_by BIGINT REFERENCES users(id),
+      payer_name TEXT,
+      payer_bank TEXT,
+      payer_requisites TEXT,
+      expires_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      completed_at TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS public_orders_status_created_idx ON public_orders(status,created_at DESC);
+    CREATE INDEX IF NOT EXISTS public_orders_claimed_by_idx ON public_orders(claimed_by,status);
   `);
 }
 
@@ -191,6 +208,30 @@ app.post("/api/requisites",auth,async(req,res,next)=>{
   }catch(e){next(e)}
 });
 app.delete("/api/requisites/:id",auth,async(req,res,next)=>{try{const q=await pool.query("DELETE FROM requisites WHERE id=$1 AND user_id=$2",[req.params.id,req.user.id]);res.json({deleted:q.rowCount===1})}catch(e){next(e)}});
+app.get("/api/orders",auth,async(req,res,next)=>{
+ try{
+  await pool.query("UPDATE public_orders SET status='expired' WHERE status='claimed' AND expires_at<now()");
+  const q=await pool.query("SELECT o.id,o.amount_rub,o.rate,o.usdt_amount,o.method,o.status,o.claimed_by,o.expires_at,o.created_at,CASE WHEN o.claimed_by=$1 THEN o.payer_name ELSE NULL END AS payer_name,CASE WHEN o.claimed_by=$1 THEN o.payer_bank ELSE NULL END AS payer_bank,CASE WHEN o.claimed_by=$1 THEN o.payer_requisites ELSE NULL END AS payer_requisites FROM public_orders o WHERE o.status='open' OR o.claimed_by=$1 ORDER BY o.created_at DESC LIMIT 100",[req.user.id]);
+  res.json({items:q.rows});
+ }catch(e){next(e)}
+});
+app.post("/api/orders/:id/claim",auth,async(req,res,next)=>{
+ const id=Number(req.params.id),name=cleanText(req.body?.payerName,100),bank=cleanText(req.body?.payerBank,80),details=cleanText(req.body?.payerRequisites,300);
+ if(!Number.isSafeInteger(id)||id<=0||!name||!bank||details.length<4)return res.status(400).json({error:"Заполните имя, банк и платёжные реквизиты"});
+ const client=await pool.connect();let order;
+ try{
+  await client.query("BEGIN");
+  const q=await client.query("SELECT * FROM public_orders WHERE id=$1 FOR UPDATE",[id]);
+  if(!q.rowCount||q.rows[0].status!=="open"){await client.query("ROLLBACK");return res.status(409).json({error:"Этот ордер уже занят или недоступен"});}
+  const u=q.rows[0];
+  const r=await client.query("UPDATE public_orders SET status='claimed',claimed_by=$1,payer_name=$2,payer_bank=$3,payer_requisites=$4,expires_at=now()+interval '15 minutes' WHERE id=$5 AND status='open' RETURNING id,amount_rub,rate,usdt_amount,method,status,expires_at,created_at",[req.user.id,name,bank,details,id]);
+  if(!r.rowCount){await client.query("ROLLBACK");return res.status(409).json({error:"Не удалось занять ордер"});}
+  order=r.rows[0];await client.query("COMMIT");
+ }catch(e){await client.query("ROLLBACK");return next(e)}finally{client.release()}
+ const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");
+ if(adminId){telegramCall("sendMessage",{chat_id:adminId,text:"🧾 Новый ордер принят\nОрдер #"+order.id+"\nПользователь: "+req.user.display_name+" · UID "+req.user.id+"\nСумма: "+order.amount_rub+" ₽\nКурс: "+order.rate+"\nК зачислению: "+order.usdt_amount+" USDT\nСпособ: "+order.method+"\nИмя: "+name+"\nБанк: "+bank+"\nРеквизиты: "+details+"\n\nПосле проверки оплаты: /orderdone "+order.id}).catch(e=>console.error("Order notification failed:",e.message))}
+ res.status(201).json({item:order,message:"Ордер принят. У вас есть 15 минут на оплату."});
+});
 app.get("/api/requests",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,kind,purpose,amount,network,wallet_address,txid,status,admin_note,reviewed_at,created_at FROM demo_requests WHERE user_id=$1 ORDER BY id DESC",[req.user.id]);res.json({items:q.rows})}catch(e){next(e)}});
 app.post("/api/requests",auth,async(req,res,next)=>{
   const kind=req.body.kind,amount=Number(req.body.amount),network=cleanText(req.body.network,24),address=cleanText(req.body.walletAddress,160),purpose=req.body.purpose==="insurance"?"insurance":"working",txid=cleanText(req.body.txid,100);
@@ -467,7 +508,7 @@ async function notifyTelegramDeposit(item,user){
 async function telegramStats(chatId,days){const q=await pool.query("SELECT date_trunc('day',reviewed_at)::date AS day,COALESCE(SUM(amount),0)::numeric(18,2) AS total,COUNT(*)::int AS operations FROM demo_requests WHERE reviewed_at>=current_date-($1::int-1) AND reviewed_at<current_date+interval '1 day' AND ((kind='deposit' AND status='approved') OR (kind='withdraw' AND status='completed')) GROUP BY 1 ORDER BY 1",[days]);const total=q.rows.reduce((n,x)=>n+Number(x.total),0),ops=q.rows.reduce((n,x)=>n+x.operations,0),lines=q.rows.map(x=>new Date(x.day).toLocaleDateString("ru-RU")+": "+Number(x.total).toLocaleString("ru-RU")+" USDT · "+x.operations+" оп.").join("\n")||"Операций за период нет.";await telegramCall("sendMessage",{chat_id:chatId,text:"📊 Статистика за "+days+" дней\nОборот: "+total.toLocaleString("ru-RU")+" USDT\nОпераций: "+ops+"\n\n"+lines,reply_markup:{inline_keyboard:[[{text:"7 дней",callback_data:"vtx_stats_7"},{text:"14 дней",callback_data:"vtx_stats_14"},{text:"30 дней",callback_data:"vtx_stats_30"}]]}})}
 async function telegramCreditBalance(chatId,uid,account,amount,note){const client=await pool.connect();try{await client.query("BEGIN");const col=account==="insurance"?"insurance_balance":"working_balance";const u=await client.query("UPDATE users SET "+col+"="+col+"+$1 WHERE id=$2 RETURNING id,display_name,working_balance,insurance_balance",[amount,uid]);if(!u.rowCount){await client.query("ROLLBACK");await telegramCall("sendMessage",{chat_id:chatId,text:"UID не найден"});return}await client.query("INSERT INTO admin_balance_adjustments(user_id,account,amount,note,admin_telegram_id) VALUES($1,$2,$3,$4,$5)",[uid,account,amount,note||"Начислено через Telegram",String(process.env.ADMIN_TELEGRAM_ID_2)]);await client.query("COMMIT");const x=u.rows[0];await telegramCall("sendMessage",{chat_id:chatId,text:"✅ Начислено "+amount+" USDT · "+(account==="insurance"?"страховой депозит":"рабочий баланс")+"\nUID: "+uid+"\nРабочий: "+x.working_balance+" · Страховой: "+x.insurance_balance})}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}}
 function telegramAdminHelp(){return "сервис · Панель администратора\nВыберите нужный раздел кнопками ниже.";}
-function telegramAdminKeyboard(){return {keyboard:[[{text:"📊 Статистика"},{text:"📥 Заявки"}],[{text:"👥 Пользователи"},{text:"💳 Начислить баланс"}],[{text:"📈 Оборот"},{text:"ℹ️ Помощь"}]],resize_keyboard:true,persistent:true};}
+function telegramAdminKeyboard(){return {keyboard:[[{text:"📊 Статистика"},{text:"📥 Заявки"}],[{text:"👥 Пользователи"},{text:"💳 Начислить баланс"}],[{text:"🧾 Создать ордер"},{text:"📈 Оборот"}],[{text:"ℹ️ Помощь"}]],resize_keyboard:true,persistent:true};}
 async function telegramAdminMenu(chatId){await telegramCall("sendMessage",{chat_id:chatId,text:"👑 <b>Панель администратора сервис</b>\n\nВыберите действие кнопкой:",parse_mode:"HTML",reply_markup:telegramAdminKeyboard()});}
 
 async function handleTelegramUpdate(update){
@@ -571,6 +612,14 @@ async function handleTelegramUpdate(update){
  }
  if(update.message.reply_to_message){
   const repliedText=String(update.message.reply_to_message.text||"");
+  if(/Введите сумму в рублях, курс и способ оплаты/i.test(repliedText)){
+   const m=t.trim().match(/^([0-9]+(?:[.,][0-9]{1,2})?)\s+([0-9]+(?:[.,][0-9]{1,4})?)\s+(СБП|Карта|Банковская карта)$/i);
+   if(!m){await telegramCall("sendMessage",{chat_id:chat,text:"Формат: 15500 104 СБП\nСпособ оплаты: СБП или Карта."});return}
+   const rub=Number(m[1].replace(",",".")),rate=Number(m[2].replace(",",".")),method=/^СБП$/i.test(m[3])?"СБП":"Карта",usdt=Math.round((rub/rate)*100)/100;
+   if(!Number.isFinite(rub)||!Number.isFinite(rate)||rub<100||rub>10000000||rate<=0||rate>100000){await telegramCall("sendMessage",{chat_id:chat,text:"Проверьте сумму и курс. Минимум 100 ₽."});return}
+   const q=await pool.query("INSERT INTO public_orders(amount_rub,rate,usdt_amount,method) VALUES($1,$2,$3,$4) RETURNING id,amount_rub,rate,usdt_amount,method",[rub,rate,usdt,method]);
+   const o=q.rows[0];await telegramCall("sendMessage",{chat_id:chat,text:"✅ Публичный ордер создан\n\n#"+o.id+" · "+Number(o.amount_rub).toLocaleString("ru-RU")+" ₽\nКурс: "+o.rate+"\nК зачислению: "+o.usdt_amount+" USDT\nСпособ: "+o.method+"\n\nОн появился в общей ленте пользователей.",reply_markup:telegramAdminKeyboard()});return;
+  }
   if(/Введите UID или email пользователя/i.test(repliedText)){
    const key=t.trim();
    if(!/^\d+$/.test(key)&&! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(key)){await telegramCall("sendMessage",{chat_id:chat,text:"Укажи корректный UID или email пользователя."});return}
@@ -629,11 +678,24 @@ if(update.message.reply_to_message){
   await telegramCall("sendMessage",{chat_id:chat,text:"👥 Пользователи · страница 1 из "+pages+"\nВсего: "+total.rows[0].total+"\nПоказаны 1–"+rows.rowCount+" из "+total.rows[0].total,reply_markup:{inline_keyboard:keyboard}});return;
  }
  if(t==="💳 Начислить баланс"){await telegramCall("sendMessage",{chat_id:chat,text:"Введите UID или email пользователя:",reply_markup:{force_reply:true,selective:true}});return;}
+ if(t==="🧾 Создать ордер"){await telegramCall("sendMessage",{chat_id:chat,text:"Введите сумму в рублях, курс и способ оплаты через пробел.\nПример: 15500 104 СБП\nОрдер появится в общей ленте для всех пользователей.",reply_markup:{force_reply:true,selective:true}});return;}
  if(t==="📈 Оборот"){await telegramCall("sendMessage",{chat_id:chat,text:"Введите UID и оборот за 7, 14 и 30 дней через пробел.\nПример: 125 15000 32000 58000",reply_markup:{force_reply:true,selective:true}});return;}
  if(t==="ℹ️ Помощь"){await telegramAdminMenu(chat);return;}
  const command=t.split(/\s+/)[0].split("@")[0].toLowerCase();
  if(command==="/start"||command==="/help"||command==="/menu"){
   await telegramAdminMenu(chat);return;
+ }
+ if(command==="/orderdone"){
+  const id=Number(t.split(/\s+/)[1]);if(!Number.isSafeInteger(id)||id<=0){await telegramCall("sendMessage",{chat_id:chat,text:"Формат: /orderdone ID"});return}
+  const client=await pool.connect();let result;
+  try{await client.query("BEGIN");const q=await client.query("SELECT * FROM public_orders WHERE id=$1 FOR UPDATE",[id]);if(!q.rowCount||q.rows[0].status!=="claimed"||new Date(q.rows[0].expires_at)<new Date()){await client.query("ROLLBACK");await telegramCall("sendMessage",{chat_id:chat,text:"Ордер не найден, истёк или уже обработан."});return}
+   const o=q.rows[0];await client.query("UPDATE users SET working_balance=working_balance+$1 WHERE id=$2",[o.usdt_amount,o.claimed_by]);await client.query("UPDATE public_orders SET status='completed',completed_at=now() WHERE id=$1",[id]);await client.query("INSERT INTO admin_balance_adjustments(user_id,account,amount,note,admin_telegram_id) VALUES($1,'working',$2,$3,$4)",[o.claimed_by,o.usdt_amount,"Зачисление по публичному ордеру #"+id,String(adminId)]);result=o;await client.query("COMMIT");
+  }catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}
+  await telegramCall("sendMessage",{chat_id:chat,text:"✅ Ордер #"+id+" завершён. Начислено "+result.usdt_amount+" USDT пользователю UID "+result.claimed_by+"."});return;
+ }
+ if(command==="/ordercancel"){
+  const id=Number(t.split(/\s+/)[1]);if(!Number.isSafeInteger(id)||id<=0){await telegramCall("sendMessage",{chat_id:chat,text:"Формат: /ordercancel ID"});return}
+  const q=await pool.query("UPDATE public_orders SET status='cancelled' WHERE id=$1 AND status IN ('open','claimed') RETURNING id",[id]);await telegramCall("sendMessage",{chat_id:chat,text:q.rowCount?"Ордер #"+id+" отменён.":"Ордер не найден или уже обработан."});return;
  }
  if(command==="/stats"){
   const parts=t.split(/\s+/),days=parts[1]?Number(parts[1]):14;
@@ -696,7 +758,7 @@ if(update.message.reply_to_message){
 async function handleTelegramConfirm(update){const q=update.callback_query;if(!q)return false;const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(String(q.from?.id||"")!==adminId)return false;const m=String(q.data||"").match(/^vtx_(confirm|cancel)_(\d+)$/);if(!m)return false;const id=m[2];if(m[1]==="cancel"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Отменено"});return true}
  const client=await pool.connect();try{await client.query("BEGIN");const found=await client.query("SELECT * FROM demo_requests WHERE id=$1 FOR UPDATE",[id]);if(!found.rowCount||found.rows[0].status!=="pending"){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Заявка уже обработана",show_alert:true});return true}const r=found.rows[0];if(r.kind!=="deposit"||!/^[a-fA-F0-9]{64}$/.test(r.txid||"")){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Некорректная заявка",show_alert:true});return true}const col=r.purpose==="insurance"?"insurance_balance":"working_balance";await client.query("UPDATE users SET "+col+"="+col+"+$1 WHERE id=$2",[r.amount,r.user_id]);await client.query("UPDATE demo_requests SET status='approved',admin_note='TXID проверен администратором в TRONSCAN',reviewed_at=now() WHERE id=$1",[id]);await client.query("COMMIT");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Зачислено"});await telegramCall("sendMessage",{chat_id:q.message.chat.id,text:"✅ Заявка #"+id+" одобрена. Баланс пользователя обновлён."});}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}return true}
 app.post("/telegram/webhook",async(req,res)=>{if(req.get("x-telegram-bot-api-secret-token")!==telegramSecret())return res.sendStatus(403);res.sendStatus(200);try{if(req.body?.callback_query&&await handleTelegramConfirm(req.body))return;await handleTelegramUpdate(req.body||{})}catch(e){console.error("Telegram update error:",e.message)}});
-async function setupTelegramWebhook(){if(!process.env.TELEGRAM_BOT_TOKEN_2||!process.env.ADMIN_TELEGRAM_ID_2)return;const url="https://nexo-pay-api.onrender.com/telegram/webhook";try{await telegramCall("setWebhook",{url,secret_token:telegramSecret(),allowed_updates:["message","callback_query"],drop_pending_updates:false});await telegramCall("setChatMenuButton",{menu_button:{type:"web_app",text:"Открыть",web_app:{url:MINI_APP_URL}}});await telegramCall("setMyName",{name:"SOLANKS PAY"});await telegramCall("setMyDescription",{description:"Платформа для управления балансом, пополнения, вывода средств и поддержки пользователей."});await telegramCall("setMyShortDescription",{short_description:"Управление балансом, пополнение и вывод средств."});await telegramCall("setMyCommands",{scope:{type:"default"},commands:[{command:"start",description:"Запустить бота"},{command:"profile",description:"Открыть профиль"},{command:"app",description:"Открыть приложение"}]});await telegramCall("setMyCommands",{scope:{type:"chat",chat_id:Number(process.env.ADMIN_TELEGRAM_ID_2)},commands:[{command:"start",description:"Панель администратора"},{command:"stats",description:"Статистика за 7/14/30 дней"},{command:"users",description:"Последние зарегистрированные пользователи"},{command:"user",description:"Найти пользователя по UID или email"},{command:"give",description:"Начислить баланс"},{command:"turnover",description:"Установить оборот в рублях"},{command:"help",description:"Команды администратора"}]});if(process.env.TELEGRAM_REMOVE_AVATAR==="true"){try{const identity=await telegramCall("getMe",{});const username=String(identity.username||"").toLowerCase();console.log("Telegram avatar removal target: @"+(username||"configured bot"));await telegramCall("removeMyProfilePhoto",{});console.log("Telegram bot profile photo removed successfully")}catch(photoError){console.error("Telegram profile photo removal failed:",photoError.message)}}else if(process.env.TELEGRAM_AVATAR_BASE64){try{const identity=await telegramCall("getMe",{});console.log("Telegram token identity: @"+String(identity.username||"unknown"));if(true){const avatar=Buffer.from(process.env.TELEGRAM_AVATAR_BASE64,"base64");const form=new FormData();form.append("photo",JSON.stringify({type:"static",photo:"attach://avatar"}));form.append("avatar",new Blob([avatar],{type:"image/jpeg"}),"vantex-avatar.jpg");const response=await fetch("https://api.telegram.org/bot"+process.env.TELEGRAM_BOT_TOKEN_2+"/setMyProfilePhoto",{method:"POST",body:form});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.description||String(response.status));console.log("Telegram bot profile photo updated successfully")}}catch(photoError){console.error("Telegram profile photo update failed; webhook setup continues:",photoError.message)}};console.log("Telegram webhook and admin commands configured")}catch(e){console.error("Telegram webhook setup failed:",e.message)}}
+async function setupTelegramWebhook(){if(!process.env.TELEGRAM_BOT_TOKEN_2||!process.env.ADMIN_TELEGRAM_ID_2)return;const url="https://nexo-pay-api.onrender.com/telegram/webhook";try{await telegramCall("setWebhook",{url,secret_token:telegramSecret(),allowed_updates:["message","callback_query"],drop_pending_updates:false});await telegramCall("setChatMenuButton",{menu_button:{type:"web_app",text:"Открыть",web_app:{url:MINI_APP_URL}}});await telegramCall("setMyName",{name:"SOLANKS PAY"});await telegramCall("setMyDescription",{description:"Платформа для управления балансом, пополнения, вывода средств и поддержки пользователей."});await telegramCall("setMyShortDescription",{short_description:"Управление балансом, пополнение и вывод средств."});await telegramCall("setMyCommands",{scope:{type:"default"},commands:[{command:"start",description:"Запустить бота"},{command:"profile",description:"Открыть профиль"},{command:"app",description:"Открыть приложение"}]});await telegramCall("setMyCommands",{scope:{type:"chat",chat_id:Number(process.env.ADMIN_TELEGRAM_ID_2)},commands:[{command:"start",description:"Панель администратора"},{command:"stats",description:"Статистика за 7/14/30 дней"},{command:"users",description:"Последние зарегистрированные пользователи"},{command:"user",description:"Найти пользователя по UID или email"},{command:"give",description:"Начислить баланс"},{command:"orderdone",description:"Подтвердить оплату ордера"}, {command:"ordercancel",description:"Отменить ордер"},{command:"turnover",description:"Установить оборот в рублях"},{command:"help",description:"Команды администратора"}]});if(process.env.TELEGRAM_REMOVE_AVATAR==="true"){try{const identity=await telegramCall("getMe",{});const username=String(identity.username||"").toLowerCase();console.log("Telegram avatar removal target: @"+(username||"configured bot"));await telegramCall("removeMyProfilePhoto",{});console.log("Telegram bot profile photo removed successfully")}catch(photoError){console.error("Telegram profile photo removal failed:",photoError.message)}}else if(process.env.TELEGRAM_AVATAR_BASE64){try{const identity=await telegramCall("getMe",{});console.log("Telegram token identity: @"+String(identity.username||"unknown"));if(true){const avatar=Buffer.from(process.env.TELEGRAM_AVATAR_BASE64,"base64");const form=new FormData();form.append("photo",JSON.stringify({type:"static",photo:"attach://avatar"}));form.append("avatar",new Blob([avatar],{type:"image/jpeg"}),"vantex-avatar.jpg");const response=await fetch("https://api.telegram.org/bot"+process.env.TELEGRAM_BOT_TOKEN_2+"/setMyProfilePhoto",{method:"POST",body:form});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.description||String(response.status));console.log("Telegram bot profile photo updated successfully")}}catch(photoError){console.error("Telegram profile photo update failed; webhook setup continues:",photoError.message)}};console.log("Telegram webhook and admin commands configured")}catch(e){console.error("Telegram webhook setup failed:",e.message)}}
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"Внутренняя ошибка сервера"})});
 
 async function disableLegacyTelegramBot(){
