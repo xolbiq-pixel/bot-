@@ -64,9 +64,8 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}
 .deal-tabs,.deal-filters,.tabs{display:flex;gap:4px;padding:4px;margin:10px 0;border:1px solid #292a2d;border-radius:9px;background:#101214}
 .deal-tabs button,.deal-filters button,.tabs button{flex:1;padding:9px 5px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);font-size:9px;font-weight:800}
 .deal-tabs button.selected,.deal-filters button.selected,.tabs button.on{border-color:#645333;background:#282217;color:var(--gold2)}
-.deal-balance,.deal-demo-note{padding:11px;margin:9px 0;border:1px solid var(--line);border-radius:9px;background:#141618;color:var(--muted);font-size:9px;line-height:1.55}
+.deal-balance{padding:11px;margin:9px 0;border:1px solid var(--line);border-radius:9px;background:#141618;color:var(--muted);font-size:9px;line-height:1.55}
 .deal-balance b{color:var(--gold2)}
-.deal-demo-note{background:#101214;color:#88877f;font-size:8px}
 .deal-card{display:grid;grid-template-columns:1fr auto;gap:10px;padding:13px;margin:8px 0;border-color:#39352b;border-radius:11px}
 .deal-rub{color:var(--white);font-size:18px;font-weight:850;letter-spacing:-.5px}
 .deal-vip{display:inline-block;margin-left:6px;padding:3px 5px;border-radius:4px;background:#2a2418;color:var(--gold2);font-size:7px;vertical-align:middle}
@@ -201,7 +200,7 @@ body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="deal-tabs"><button class="selected" onclick="setDealTab('Стакан',this)">Все ордера</button><button onclick="setDealTab('В работе',this)">В работе</button><button onclick="setDealTab('История',this)">Проверка</button></div>
 <div class="deal-filters"><button class="selected" onclick="setDealFilter('Все',this)">Все</button><button onclick="setDealFilter('VIP',this)">VIP</button></div>
 
-<div class="deal-demo-note">Демонстрационная лента предложений. Данные и статусы формируются автоматически.</div><div id="dealBoard"></div>
+<div id="dealBoard"></div>
 <div class="deal-list-label">ВАШИ ЗАЯВКИ И ОПЕРАЦИИ</div><div id="dealList" class="empty">Войдите, чтобы увидеть ваши заявки.</div>
 <div id="adminQueueCard" class="request" style="cursor:pointer" onclick="openDemoOrders()"><div><span class="request-tag">RUB ⇄ USDT</span><b>Свободных предложений: <span id="adminPendingCount">7</span></b><span class="muted">Открыть ленту ордеров ›</span></div><span class="swapicon"><svg viewBox="0 0 40 40"><path d="M5 11h30M27 4l8 7-8 7M35 29H5M13 22l-8 7 8 7"/></svg></span></div>
 </section><section id="balance" class="page">
