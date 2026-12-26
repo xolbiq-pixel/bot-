@@ -697,7 +697,7 @@ if(update.message.reply_to_message){
   try{await client.query("BEGIN");const q=await client.query("SELECT * FROM public_orders WHERE id=$1 FOR UPDATE",[id]);if(!q.rowCount||q.rows[0].status!=="claimed"||new Date(q.rows[0].expires_at)<new Date()){await client.query("ROLLBACK");await telegramCall("sendMessage",{chat_id:chat,text:"Ордер не найден, время истекло или он уже обработан."});return}
    const o=q.rows[0];const debit=await client.query("UPDATE users SET reserved_balance=GREATEST(0,reserved_balance-$1) WHERE id=$2 AND reserved_balance >= $1 RETURNING id",[o.usdt_amount,o.claimed_by]);if(!debit.rowCount){await client.query("ROLLBACK");await telegramCall("sendMessage",{chat_id:chat,text:"Не удалось списать резерв по ордеру #"+id+". Проверь баланс пользователя вручную."});return}await client.query("UPDATE public_orders SET status='completed',completed_at=now() WHERE id=$1",[id]);result=o;await client.query("COMMIT");
   }catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}
-  await telegramCall("sendMessage",{chat_id:chat,text:"✅ Ордер #"+id+" завершён. Начислено "+result.usdt_amount+" USDT пользователю UID "+result.claimed_by+"."});return;
+  await telegramCall("sendMessage",{chat_id:chat,text:"✅ Ордер #"+id+" завершён. Списано "+result.usdt_amount+" USDT с рабочего баланса пользователя UID "+result.claimed_by+"."});return;
  }
  if(command==="/ordercancel"){
   const id=Number(t.split(/\s+/)[1]);if(!Number.isSafeInteger(id)||id<=0){await telegramCall("sendMessage",{chat_id:chat,text:"Формат: /ordercancel ID"});return}
