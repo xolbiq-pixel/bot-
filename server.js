@@ -536,13 +536,16 @@ async function notifyTelegramSupportMessage(item,user){
 }
 async function notifyTelegramDeposit(item,user){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;
- const purpose=item.purpose==="insurance"?"Страховой депозит":"Рабочий баланс";
  if(item.kind==="withdraw"){
-  const text="📤 Новая заявка на вывод сервис\n\nЗаявка: #"+item.id+"\nПользователь: "+(user.display_name||"Без имени")+"\nEmail: "+(user.email||"не указан")+"\nСумма: "+Number(item.amount).toLocaleString("ru-RU")+" USDT\nСеть: "+item.network+"\nАдрес получателя: "+item.wallet_address+"\n\nПосле фактической отправки перевода нажмите кнопку и ответьте TXID транзакции.";
+  const text="📤 Новая заявка на вывод сервис\\n\\nЗаявка: #"+item.id+"\\nПользователь: "+(user.display_name||"Без имени")+"\\nEmail: "+(user.email||"не указан")+"\\nСумма: "+Number(item.amount).toLocaleString("ru-RU")+" USDT\\nСеть: "+item.network+"\\nАдрес получателя: "+item.wallet_address+"\\n\\nПосле фактической отправки перевода нажмите кнопку и ответьте TXID транзакции.";
   await telegramCall("sendMessage",{chat_id:adminId,text,disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:"✅ Ввести TXID и завершить вывод",callback_data:"vtx_withdraw_"+item.id},{text:"❌ Отклонить",callback_data:"vtx_reject_"+item.id}]]}});return;
  }
- const text="🆕 Заявка на пополнение сервис\n\nЗаявка: #"+item.id+"\nПользователь: "+(user.display_name||"Без имени")+"\nEmail: "+(user.email||"не указан")+"\nНазначение: "+purpose+"\nСумма: "+Number(item.amount).toLocaleString("ru-RU")+" USDT\nСеть: "+item.network+"\nTXID: "+item.txid+"\n\nПроверь перевод и адрес получателя в TRONSCAN перед одобрением.";
- await telegramCall("sendMessage",{chat_id:adminId,text,disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:"✅ Проверить и одобрить",callback_data:"vtx_approve_"+item.id},{text:"❌ Отклонить",callback_data:"vtx_reject_"+item.id}],[{text:"Открыть TXID в TRONSCAN",url:"https://tronscan.org/#/transaction/"+item.txid}]]}});
+ const insurance=item.purpose==="insurance";
+ const title=insurance?"🛡 Новая заявка на пополнение страхового депозита":"💳 Новая заявка на пополнение рабочего баланса";
+ const text=title+"\\n\\nЗаявка: #"+item.id+"\\nПользователь: "+(user.display_name||"Без имени")+" · UID "+user.id+"\\nEmail: "+(user.email||"не указан")+"\\nСумма: "+Number(item.amount).toLocaleString("ru-RU")+" USDT\\nСеть: "+item.network+"\\nTXID: "+item.txid+"\\n\\nПроверь перевод и адрес получателя в TRONSCAN перед одобрением.";
+ const actions=[{text:"✅ Проверить и одобрить",callback_data:"vtx_approve_"+item.id},{text:"❌ Отклонить",callback_data:"vtx_reject_"+item.id}];
+ if(insurance)actions.push({text:"🙈 Игнорировать",callback_data:"vtx_ignore_insurance_"+item.id});
+ await telegramCall("sendMessage",{chat_id:adminId,text,disable_web_page_preview:true,reply_markup:{inline_keyboard:[actions,[{text:"Открыть TXID в TRONSCAN",url:"https://tronscan.org/#/transaction/"+item.txid}]]}});
 }
 async function telegramStats(chatId,days){const q=await pool.query("SELECT date_trunc('day',reviewed_at)::date AS day,COALESCE(SUM(amount),0)::numeric(18,2) AS total,COUNT(*)::int AS operations FROM demo_requests WHERE reviewed_at>=current_date-($1::int-1) AND reviewed_at<current_date+interval '1 day' AND ((kind='deposit' AND status='approved') OR (kind='withdraw' AND status='completed')) GROUP BY 1 ORDER BY 1",[days]);const total=q.rows.reduce((n,x)=>n+Number(x.total),0),ops=q.rows.reduce((n,x)=>n+x.operations,0),lines=q.rows.map(x=>new Date(x.day).toLocaleDateString("ru-RU")+": "+Number(x.total).toLocaleString("ru-RU")+" USDT · "+x.operations+" оп.").join("\n")||"Операций за период нет.";await telegramCall("sendMessage",{chat_id:chatId,text:"📊 Статистика за "+days+" дней\nОборот: "+total.toLocaleString("ru-RU")+" USDT\nОпераций: "+ops+"\n\n"+lines,reply_markup:{inline_keyboard:[[{text:"7 дней",callback_data:"vtx_stats_7"},{text:"14 дней",callback_data:"vtx_stats_14"},{text:"30 дней",callback_data:"vtx_stats_30"}]]}})}
 async function telegramCreditBalance(chatId,uid,account,amount,note){const client=await pool.connect();try{await client.query("BEGIN");const col=account==="insurance"?"insurance_balance":"working_balance";const u=await client.query("UPDATE users SET "+col+"="+col+"+$1 WHERE id=$2 RETURNING id,display_name,working_balance,insurance_balance",[amount,uid]);if(!u.rowCount){await client.query("ROLLBACK");await telegramCall("sendMessage",{chat_id:chatId,text:"UID не найден"});return}await client.query("INSERT INTO admin_balance_adjustments(user_id,account,amount,note,admin_telegram_id) VALUES($1,$2,$3,$4,$5)",[uid,account,amount,note||"Начислено через Telegram",String(process.env.ADMIN_TELEGRAM_ID_2)]);await client.query("COMMIT");const x=u.rows[0];await telegramCall("sendMessage",{chat_id:chatId,text:"✅ Начислено "+amount+" USDT · "+(account==="insurance"?"страховой депозит":"рабочий баланс")+"\nUID: "+uid+"\nРабочий: "+x.working_balance+" · Страховой: "+x.insurance_balance})}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}}
@@ -623,6 +626,12 @@ async function handleTelegramUpdate(update){
    if(!r.rowCount||r.rows[0].kind!=="withdraw"||r.rows[0].status!=="pending"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Заявка не найдена или уже обработана",show_alert:true});return}
    await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Ожидаю TXID"});
    await telegramCall("sendMessage",{chat_id:chatId,text:"Введите TXID уже отправленной транзакции для вывода #"+id+". Перевод должен быть фактически отправлен в сети TRON.",reply_markup:{force_reply:true,selective:true}});return;
+  }
+  const ignoreInsurance=String(q.data||"").match(/^vtx_ignore_insurance_(\\d+)$/);
+  if(ignoreInsurance){
+   const pending=await pool.query("SELECT id FROM demo_requests WHERE id=$1 AND kind='deposit' AND purpose='insurance' AND status='pending'",[ignoreInsurance[1]]);
+   await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:pending.rowCount?"Заявка оставлена без изменений":"Заявка уже обработана"});
+   return;
   }
   const m=String(q.data||"").match(/^vtx_(approve|reject)_(\d+)$/);
   if(!m){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Неизвестная команда"});return}
