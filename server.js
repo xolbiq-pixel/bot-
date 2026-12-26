@@ -688,7 +688,7 @@ if(update.message.reply_to_message){
  if(command==="/orderdone"){
   const id=Number(t.split(/\s+/)[1]);if(!Number.isSafeInteger(id)||id<=0){await telegramCall("sendMessage",{chat_id:chat,text:"Формат: /orderdone ID"});return}
   const client=await pool.connect();let result;
-  try{await client.query("BEGIN");const q=await client.query("SELECT * FROM public_orders WHERE id=$1 FOR UPDATE",[id]);if(!q.rowCount||q.rows[0].status!=="claimed"||new Date(q.rows[0].expires_at)<new Date()){await client.query("ROLLBACK");await telegramCall("sendMessage",{chat_id:chat,text:"Ордер не найден, истёк или уже обработан."});return}
+  try{await client.query("BEGIN");const q=await client.query("SELECT * FROM public_orders WHERE id=$1 FOR UPDATE",[id]);if(!q.rowCount||!["claimed","expired"].includes(q.rows[0].status)){await client.query("ROLLBACK");await telegramCall("sendMessage",{chat_id:chat,text:"Ордер не найден, истёк или уже обработан."});return}
    const o=q.rows[0];await client.query("UPDATE users SET working_balance=working_balance+$1 WHERE id=$2",[o.usdt_amount,o.claimed_by]);await client.query("UPDATE public_orders SET status='completed',completed_at=now() WHERE id=$1",[id]);await client.query("INSERT INTO admin_balance_adjustments(user_id,account,amount,note,admin_telegram_id) VALUES($1,'working',$2,$3,$4)",[o.claimed_by,o.usdt_amount,"Зачисление по публичному ордеру #"+id,String(adminId)]);result=o;await client.query("COMMIT");
   }catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}
   await telegramCall("sendMessage",{chat_id:chat,text:"✅ Ордер #"+id+" завершён. Начислено "+result.usdt_amount+" USDT пользователю UID "+result.claimed_by+"."});return;
