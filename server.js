@@ -210,7 +210,7 @@ app.post("/api/requisites",auth,async(req,res,next)=>{
 app.delete("/api/requisites/:id",auth,async(req,res,next)=>{try{const q=await pool.query("DELETE FROM requisites WHERE id=$1 AND user_id=$2",[req.params.id,req.user.id]);res.json({deleted:q.rowCount===1})}catch(e){next(e)}});
 app.get("/api/orders",auth,async(req,res,next)=>{
  try{
-  await pool.query("UPDATE public_orders SET status='expired' WHERE status='claimed' AND expires_at<now()");
+  await pool.query("WITH expired AS (UPDATE public_orders SET status='expired' WHERE status='claimed' AND expires_at<now() RETURNING claimed_by,usdt_amount) UPDATE users u SET working_balance=working_balance+e.usdt_amount,reserved_balance=GREATEST(0,reserved_balance-e.usdt_amount) FROM expired e WHERE u.id=e.claimed_by");
   const q=await pool.query("SELECT o.id,o.amount_rub,o.rate,o.usdt_amount,o.method,o.status,o.claimed_by,o.expires_at,o.created_at,CASE WHEN o.claimed_by=$1 THEN o.payer_name ELSE NULL END AS payer_name,CASE WHEN o.claimed_by=$1 THEN o.payer_bank ELSE NULL END AS payer_bank,CASE WHEN o.claimed_by=$1 THEN o.payer_requisites ELSE NULL END AS payer_requisites FROM public_orders o WHERE o.status='open' OR o.claimed_by=$1 ORDER BY o.created_at DESC LIMIT 100",[req.user.id]);
   res.json({items:q.rows});
  }catch(e){next(e)}
@@ -224,6 +224,12 @@ app.post("/api/orders/:id/claim",auth,async(req,res,next)=>{
   const q=await client.query("SELECT * FROM public_orders WHERE id=$1 FOR UPDATE",[id]);
   if(!q.rowCount||q.rows[0].status!=="open"){await client.query("ROLLBACK");return res.status(409).json({error:"Этот ордер уже занят или недоступен"});}
   const u=q.rows[0];
+  const account=await client.query("SELECT working_balance FROM users WHERE id=$1 FOR UPDATE",[req.user.id]);
+  if(!account.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Пользователь не найден"});}
+  const available=Number(account.rows[0].working_balance),required=Number(u.usdt_amount);
+  if(available+0.000001<required){await client.query("ROLLBACK");return res.status(400).json({error:"Недостаточно средств на рабочем балансе",required,available,shortage:Math.max(0,required-available)});}
+  const reserve=await client.query("UPDATE users SET working_balance=working_balance-$1,reserved_balance=reserved_balance+$1 WHERE id=$2 AND working_balance >= $1 RETURNING id",[required,req.user.id]);
+  if(!reserve.rowCount){await client.query("ROLLBACK");return res.status(400).json({error:"Недостаточно средств на рабочем балансе",required,available});}
   const r=await client.query("UPDATE public_orders SET status='claimed',claimed_by=$1,payer_name=$2,payer_bank=$3,payer_requisites=$4,expires_at=now()+interval '15 minutes' WHERE id=$5 AND status='open' RETURNING id,amount_rub,rate,usdt_amount,method,status,expires_at,created_at",[req.user.id,name,bank,details,id]);
   if(!r.rowCount){await client.query("ROLLBACK");return res.status(409).json({error:"Не удалось занять ордер"});}
   order=r.rows[0];await client.query("COMMIT");
@@ -688,14 +694,14 @@ if(update.message.reply_to_message){
  if(command==="/orderdone"){
   const id=Number(t.split(/\s+/)[1]);if(!Number.isSafeInteger(id)||id<=0){await telegramCall("sendMessage",{chat_id:chat,text:"Формат: /orderdone ID"});return}
   const client=await pool.connect();let result;
-  try{await client.query("BEGIN");const q=await client.query("SELECT * FROM public_orders WHERE id=$1 FOR UPDATE",[id]);if(!q.rowCount||!["claimed","expired"].includes(q.rows[0].status)){await client.query("ROLLBACK");await telegramCall("sendMessage",{chat_id:chat,text:"Ордер не найден, истёк или уже обработан."});return}
-   const o=q.rows[0];await client.query("UPDATE users SET working_balance=working_balance+$1 WHERE id=$2",[o.usdt_amount,o.claimed_by]);await client.query("UPDATE public_orders SET status='completed',completed_at=now() WHERE id=$1",[id]);await client.query("INSERT INTO admin_balance_adjustments(user_id,account,amount,note,admin_telegram_id) VALUES($1,'working',$2,$3,$4)",[o.claimed_by,o.usdt_amount,"Зачисление по публичному ордеру #"+id,String(adminId)]);result=o;await client.query("COMMIT");
+  try{await client.query("BEGIN");const q=await client.query("SELECT * FROM public_orders WHERE id=$1 FOR UPDATE",[id]);if(!q.rowCount||q.rows[0].status!=="claimed"||new Date(q.rows[0].expires_at)<new Date()){await client.query("ROLLBACK");await telegramCall("sendMessage",{chat_id:chat,text:"Ордер не найден, время истекло или он уже обработан."});return}
+   const o=q.rows[0];const debit=await client.query("UPDATE users SET reserved_balance=GREATEST(0,reserved_balance-$1) WHERE id=$2 AND reserved_balance >= $1 RETURNING id",[o.usdt_amount,o.claimed_by]);if(!debit.rowCount){await client.query("ROLLBACK");await telegramCall("sendMessage",{chat_id:chat,text:"Не удалось списать резерв по ордеру #"+id+". Проверь баланс пользователя вручную."});return}await client.query("UPDATE public_orders SET status='completed',completed_at=now() WHERE id=$1",[id]);result=o;await client.query("COMMIT");
   }catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}
   await telegramCall("sendMessage",{chat_id:chat,text:"✅ Ордер #"+id+" завершён. Начислено "+result.usdt_amount+" USDT пользователю UID "+result.claimed_by+"."});return;
  }
  if(command==="/ordercancel"){
   const id=Number(t.split(/\s+/)[1]);if(!Number.isSafeInteger(id)||id<=0){await telegramCall("sendMessage",{chat_id:chat,text:"Формат: /ordercancel ID"});return}
-  const q=await pool.query("UPDATE public_orders SET status='cancelled' WHERE id=$1 AND status IN ('open','claimed') RETURNING id",[id]);await telegramCall("sendMessage",{chat_id:chat,text:q.rowCount?"Ордер #"+id+" отменён.":"Ордер не найден или уже обработан."});return;
+  const client=await pool.connect();let cancelled=false;try{await client.query("BEGIN");const q=await client.query("SELECT * FROM public_orders WHERE id=$1 FOR UPDATE",[id]);if(q.rowCount&&["open","claimed"].includes(q.rows[0].status)){const o=q.rows[0];if(o.status==="claimed"&&o.claimed_by)await client.query("UPDATE users SET working_balance=working_balance+$1,reserved_balance=GREATEST(0,reserved_balance-$1) WHERE id=$2",[o.usdt_amount,o.claimed_by]);await client.query("UPDATE public_orders SET status='cancelled' WHERE id=$1",[id]);cancelled=true}await client.query("COMMIT")}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}await telegramCall("sendMessage",{chat_id:chat,text:cancelled?"Ордер #"+id+" отменён. Резерв пользователя возвращён.":"Ордер не найден или уже обработан."});return;
  }
  if(command==="/stats"){
   const parts=t.split(/\s+/),days=parts[1]?Number(parts[1]):14;
