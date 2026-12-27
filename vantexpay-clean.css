@@ -87,3 +87,77 @@ html body nav#bottomNav{display:grid!important;visibility:visible!important}
 .modal{width:min(100%,500px)!important;max-height:82dvh!important;max-height:min(82dvh,720px)!important;overflow-y:auto!important;overscroll-behavior:contain;padding:18px 16px calc(18px + env(safe-area-inset-bottom))!important;margin:auto!important;-webkit-overflow-scrolling:touch}
 #bottomNav{z-index:40!important}
 @media(max-width:390px){.turnover-chart{min-height:160px;padding-top:8px}.turnover-bar-wrap{height:136px!important}.turnover-bar{max-height:90px}.turnover-card{padding:13px}.modal{max-height:78dvh!important}}
+
+/* VANTEXPAY template system — consistent six-screen composition */
+:root{--bg:#050914;--panel:#0b1526;--panel-raised:#101f35;--line:#1d3d60;--line-strong:#28699d;--blue:#168cff;--ice:#78d5ff;--ink:#f3f8ff;--muted:#91a7c3}
+body{background:radial-gradient(ellipse at 50% -18%,#103a6c 0,transparent 42%),#050914}
+.shell{max-width:560px;padding:18px 16px calc(116px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#071326 0%,#050b18 54%,#060d1b 100%)}
+.page{min-width:0}
+.eyebrow{margin:0 0 10px;color:#67caff;font-size:9px;letter-spacing:2px}
+.title{font-size:30px;letter-spacing:-1.15px}
+.subtitle{max-width:44ch;margin-bottom:22px;color:#96abc7;font-size:12px}
+.section-head{margin:24px 0 12px}
+.section-head>b{font-size:15px}
+.card,.stat,.request,.item,.deal-card,.turnover-card,.insurance-info{border-color:#1d4167;background:linear-gradient(145deg,#10213a,#091426 82%);border-radius:16px;box-shadow:0 12px 30px #0004,inset 0 1px #ffffff08}
+.home-balance-reference{min-height:224px;padding:22px;border-radius:20px;border-color:#2874ac;background:radial-gradient(ellipse at 88% 0%,#27b7ff2c,transparent 42%),linear-gradient(145deg,#153b62,#0b1b31 72%,#091326);box-shadow:0 14px 34px #001b3d88,0 0 24px #087fe51a}
+.home-balance-reference:after{content:"V";right:8px;bottom:-45px;width:auto;height:auto;border:0;border-radius:0;box-shadow:none;color:#bceaff10;font-size:190px;font-weight:950;font-style:italic;line-height:1}
+.home-kpis{gap:10px;margin-bottom:20px}
+.home-kpi{padding:15px;border-color:#1d4167;border-radius:15px;background:linear-gradient(145deg,#10223b,#0a1527)}
+.home-kpi span{font-size:9px;letter-spacing:.35px}
+.home-kpi b{font-size:18px}
+.home-actions{gap:10px;margin-bottom:22px}
+.home-action{min-height:110px;padding:13px;border-color:#245783;border-radius:16px;background:linear-gradient(145deg,#112742,#0a172a);box-shadow:0 8px 20px #0004,inset 0 1px #ffffff0b}
+.home-action .action-icon{width:40px;height:40px;border-radius:12px}
+.home-action b{font-size:12px}
+.home-action small{font-size:9px}
+.deals-heading{align-items:center}
+.deal-active{border-color:#176a56;background:#0b2a29}
+.deal-progress>div{justify-content:center;min-height:38px;border-radius:10px;background:#0c1a2e}
+.deal-balance{padding:14px 16px;border-radius:14px;background:#0d1d32}
+.deal-tabs button,.deal-filters button{border-radius:10px}
+.deal-card{padding:16px;border-radius:15px}
+.balance{padding:20px;border-radius:19px;border-color:#28699d;background:radial-gradient(ellipse at 90% 0%,#1daaff24,transparent 45%),linear-gradient(145deg,#143657,#0a192d)}
+.balance .big{font-size:clamp(42px,11vw,58px)}
+.wallet-actions{gap:10px}
+.wallet-actions button{min-height:48px;border-radius:12px}
+.wallet-actions .primary{background:linear-gradient(145deg,#168ee4,#0757a2)}
+.turnover-card{padding:17px 16px 14px;margin-top:8px;overflow:hidden;border-color:#24527d;border-radius:18px;background:linear-gradient(145deg,#10213a,#091426)}
+.turnover-top{align-items:center}
+.turnover-kicker{font-size:9px;letter-spacing:1.7px}
+.turnover-top h2{margin:7px 0 0;font-size:15px;letter-spacing:-.3px}
+.turnover-periods{gap:4px;padding:4px;border:1px solid #1d4165;border-radius:11px;background:#08172a}
+.turnover-periods button{min-width:34px;padding:7px 6px;border-radius:8px;color:#8da9c7;font-size:10px}
+.turnover-periods button.active{background:#123d63;color:#8bdcff;box-shadow:inset 0 0 0 1px #236da2}
+.turnover-value{margin:19px 0 8px;font-size:clamp(25px,7vw,34px);font-weight:900;letter-spacing:-.8px}
+.turnover-chart{display:block!important;position:relative;min-height:0!important;height:auto;padding:0!important;margin:0}
+.turnover-svg{display:block;width:100%;height:auto;overflow:visible}
+.turnover-grid{stroke:#ffffff12;stroke-width:1;stroke-dasharray:3 5}
+.turnover-area{fill:url(#turnoverFill)}
+.turnover-line{fill:none;stroke:url(#turnoverLine);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 5px #168cff66)}
+.turnover-point{fill:#07172b;stroke:#77d8ff;stroke-width:2.5}
+.turnover-point-label{fill:#a8bfd9;font-size:10px;font-weight:650}
+.turnover-xlabels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:2px}
+.turnover-xlabels span{padding:8px 2px 2px;color:#91a8c6;font-size:10px;font-weight:750;text-align:center}
+.turnover-xlabels span.selected{color:#8bdcff}
+.turnover-foot{margin-top:13px;padding-top:10px;border-top:1px solid #ffffff0d;font-size:9px}
+.stats{gap:10px;margin:16px 0}
+.stat{padding:15px;border-radius:15px}
+.stat strong{font-size:23px}
+.insurance-hero{padding:23px;border-color:#28699d;border-radius:20px;background:radial-gradient(ellipse at 90% 0%,#168cff2c,transparent 45%),linear-gradient(145deg,#153b62,#0b1b31)}
+.insurance-amount{font-size:clamp(42px,11vw,56px)}
+.insurance-info{padding:16px;margin-top:10px}
+.profile{padding:17px;border-color:#24527d;border-radius:17px;background:linear-gradient(145deg,#112642,#091629)}
+.avatar{width:52px;height:52px;flex-basis:52px;border:1px solid #2877b3;border-radius:14px;background:linear-gradient(145deg,#168ee4,#084a88);color:white}
+.profile .info b{font-size:15px}
+.profile .info .muted{font-size:11px}
+.addressbox{padding:16px;border-color:#214d75;border-radius:14px;background:#071528}
+.address{font-size:12px;line-height:1.6}
+.chat{max-height:42dvh;min-height:180px;padding:12px;border-color:#1e4264;border-radius:15px;background:#071426}
+.bubble{padding:11px 13px;border-radius:14px}
+.field input,.field textarea,.field select{min-height:48px;border-radius:12px}
+.btn,.primary{min-height:46px;border-radius:12px}
+.empty{padding:20px;border-color:#254768;border-radius:14px;background:#09172a}
+.bottom{max-width:540px;padding:7px 6px;border-radius:19px;background:#08162af5;box-shadow:0 12px 34px #000b,0 0 25px #087ee51a}
+.bottom button{min-height:62px;gap:6px;border-radius:13px;font-size:8px}
+.bottom button i{width:34px;height:32px}
+@media(max-width:390px){.shell{padding-left:13px;padding-right:13px}.title{font-size:28px}.home-action{min-height:102px;padding:11px 9px}.turnover-card{padding:15px 13px 12px}.turnover-point-label{font-size:9px}.turnover-xlabels span{font-size:9px}.bottom button{min-height:59px;font-size:7px}}
