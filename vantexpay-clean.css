@@ -589,3 +589,8 @@ button{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
  .hero-copy>span{font-size:16px}
  .hero-copy strong{font-size:clamp(33px,8.9vw,39px)!important;gap:7px}
 }
+
+/* Home balance card mirrors the wallet's token panel */
+.home-coin{display:inline-flex;align-items:center;align-self:flex-start;padding:7px 12px;border:1px solid #2d729b;border-radius:11px;background:linear-gradient(120deg,#0b3556,#0b2138);color:#e2f6ff;font-size:12px;font-weight:850;letter-spacing:.25px;box-shadow:inset 0 1px #ffffff12}
+.hero-copy{gap:13px!important}
+.hero-capital{padding-top:22px!important}
