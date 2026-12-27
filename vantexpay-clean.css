@@ -59,3 +59,11 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;color:inherit}bu
 @media(max-width:390px){.shell{padding-left:12px;padding-right:12px}.appbrand{font-size:16px}.appbar-caption{font-size:7px;padding:6px 8px}.title{font-size:27px}.home-actions{gap:6px}.home-action{min-height:92px;padding:10px 8px}.home-action b{font-size:10px}.home-action small{font-size:8px}.bottom{width:calc(100% - 12px);padding:6px 3px}.bottom button{font-size:7px;letter-spacing:-.2px}.bottom button i{width:27px;height:26px}.deal-progress b{font-size:7px}}
 @media(min-width:700px){.shell{margin:18px auto;min-height:calc(100dvh - 36px);border:1px solid #18395c;border-radius:22px;box-shadow:0 25px 80px #0008}.bottom{bottom:18px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Critical visibility guard: keep the active app screen visible in Telegram WebView */
+html body main.shell{display:block!important;visibility:visible!important;min-height:100dvh}
+html body main.shell section.page{min-width:0}
+html body main.shell section.page.active{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:2!important}
+html body main.shell section.page:not(.active){display:none!important}
+html body main.shell #home.page.active{display:block!important;min-height:300px}
+html body nav#bottomNav{display:grid!important;visibility:visible!important}
