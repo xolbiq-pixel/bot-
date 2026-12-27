@@ -4,57 +4,103 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080a10"><title>VANTEXPAY — Личный кабинет</title>
 <meta name="description" content="VANTEXPAY — личный кабинет, ордера и управление балансом.">
-<link rel="stylesheet" href="./vantexpay-clean.css?v=5"><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="./vantexpay-clean.css?v=6"><script src="https://telegram.org/js/telegram-web-app.js"></script>
   
 </head>
 <body><div id="blockedScreen" aria-hidden="true"></div><div id="entryRoot"><div class="entry-gate"><div class="entry-card"><div class="entry-brand"><span class="appmark">V</span><span>VANTEX<span>PAY</span></span></div><div class="entry-title">Добро пожаловать</div><p class="muted">Создайте аккаунт или войдите, чтобы открыть личный кабинет.</p><div class="tabs"><button id="entryLoginTab" onclick="renderEntry('login')">Войти</button><button id="entryRegisterTab" class="on" onclick="renderEntry('register')">Регистрация</button></div><div id="entryFields"></div><div id="entryError" class="entry-error"></div><div class="entry-foot">Защищённый доступ к вашему личному кабинету</div></div></div></div><main class="shell">
-<div class="appbar"><div class="appbrand"><span class="appmark">V</span><span>VANTEX<span>PAY</span></span></div><div class="appbar-caption">SECURE FINANCE</div></div>
+<header class="appbar">
+  <div class="appbrand"><span class="appmark">V</span><span class="brand-word">VANTEX<span>PAY</span><small>мини-приложение</small></span></div>
+  <div class="appbar-caption">SECURE FINANCE</div>
+</header>
 <section id="home" class="page active">
-<div class="eyebrow">OVERVIEW / ЛИЧНЫЙ КАБИНЕТ</div>
-<div class="title">Ваш капитал</div><p class="subtitle">Сводка по рабочему счёту и обеспечению.</p>
-<div class="balance home-balance-reference"><span class="coin"><span class="tether">₮</span> USDT <span class="network-label">/ TRC-20</span></span><div class="big"><span id="homeWorkingBalance">0,00</span></div><div class="home-balance-meta"><span>Рабочий баланс</span><span>Страховой депозит <b id="homeInsuranceBalance">0,00 USDT</b></span></div></div>
-<div class="home-kpis"><div class="home-kpi"><span>СТРАХОВОЙ ДЕПОЗИТ</span><b class="gold" id="homeInsuranceKpi">0,00 USDT</b></div><div class="home-kpi"><span>В РЕЗЕРВЕ</span><b id="homeReservedBalance">0,00 USDT</b></div></div>
-<div class="eyebrow">БЫСТРЫЙ ДОСТУП</div>
-<div class="home-actions">
-<button class="home-action" onclick="go('deals')"><span class="action-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></svg></span><b>Ордера</b><small>Лента и заявки</small></button>
-<button class="home-action" onclick="go('balance')"><span class="action-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><b>Кошелёк</b><small>Баланс и операции</small></button>
-<button class="home-action" onclick="go('insurance')"><span class="action-icon"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span><b>Страхование</b><small>Обеспечение счёта</small></button>
-</div>
-<div class="section-head"><b>Последние операции</b><button onclick="go('balance')">Вся история →</button></div><div id="homeRecent" class="empty">Операции появятся после входа в аккаунт</div>
-</section><section id="deals" class="page">
-<div class="eyebrow">TRADING DESK / P2P</div><div class="deals-heading"><div class="title">Ордера</div><span class="deal-active">● Система активна</span></div><p class="subtitle">Лента предложений и ваши обращения по операциям.</p>
-<div class="deal-progress"><div><i></i><b>Создание</b></div><div><i></i><b>Проверка</b></div><div><i></i><b>Обеспечение</b></div><div><i></i><b>Завершение</b></div></div>
-<div class="deal-balance">Рабочий баланс <b id="dealWorkingBalance">0,00 USDT</b><br>Статус аккаунта <b id="dealMembership">Обычный</b></div>
-<div class="section-head"><b>Лента предложений</b><button onclick="refreshDemoOrders()">Обновить ленту ↻</button></div>
-<div class="deal-tabs"><button class="selected" onclick="setDealTab('Стакан',this)">Все ордера</button><button onclick="setDealTab('В работе',this)">В работе</button><button onclick="setDealTab('История',this)">Проверка</button></div>
-<div class="deal-filters"><button class="selected" onclick="setDealFilter('Все',this)">Все</button><button onclick="setDealFilter('VIP',this)">VIP</button></div>
-
-<div id="dealBoard"></div>
-<div class="deal-list-label">ВАШИ ЗАЯВКИ И ОПЕРАЦИИ</div><div id="dealList" class="empty">Войдите, чтобы увидеть ваши заявки.</div>
-<div id="adminQueueCard" class="request" style="cursor:pointer" onclick="openDemoOrders()"><div><span class="request-tag">RUB ⇄ USDT</span><b>Свободных предложений: <span id="adminPendingCount">7</span></b><span class="muted">Открыть ленту ордеров ›</span></div><span class="swapicon"><svg viewBox="0 0 40 40"><path d="M5 11h30M27 4l8 7-8 7M35 29H5M13 22l-8 7 8 7"/></svg></span></div>
-</section><section id="balance" class="page">
-<div class="eyebrow">ASSETS / WALLET</div><div class="title">Кошелёк</div><p class="subtitle">Рабочие средства, пополнения и выводы.</p>
-<div class="balance"><span class="coin"><span class="tether">₮</span> USDT <span class="network-label">/ TRC-20</span></span><div class="big"><span id="workingBalance">0,00</span></div><div class="balmeta">Доступно на рабочем счёте</div><div class="balmeta" style="margin-top:9px">Страховой депозит: <b id="insuranceBalance">0,00 USDT</b></div></div>
-<div class="wallet-actions"><button class="primary" onclick="openModal('deposit')">↓ Пополнить счёт</button><button onclick="openModal('withdraw')">↑ Запросить вывод</button></div>
-<div class="section-head"><b>Реквизиты для перевода</b><button onclick="go('details')">Открыть →</button></div><div class="card"><div class="coin"><span class="tether">₮</span> USDT · TRC-20</div><p class="muted" style="font-size:9px;line-height:1.6">Адрес пополнения и инструкции по сети TRON находятся в отдельном разделе реквизитов.</p><button class="btn" onclick="go('details')">Открыть реквизиты</button></div>
-<div class="section-head"><b>Активность счёта</b></div><section class="turnover-card" id="turnoverCard"><div class="turnover-top"><div><div class="turnover-kicker">ACCOUNT PERFORMANCE</div><h2 id="turnoverTitle">Оборот за 14 дней, ₽</h2></div><div class="turnover-periods"><button type="button" onclick="selectTurnoverPeriod(7,this)">7Д</button><button type="button" onclick="selectTurnoverPeriod(14,this)">14Д</button><button type="button" class="active" onclick="selectTurnoverPeriod(30,this)">30Д</button></div></div><div class="turnover-value" id="turnoverValue">— ₽</div><div class="turnover-chart" aria-hidden="true"><div class="turnover-gridline"></div><div class="turnover-gridline"></div><div class="turnover-gridline"></div><div class="turnover-empty" id="turnoverEmpty">Войдите в аккаунт, чтобы увидеть оборот</div></div><div class="turnover-foot"><span id="turnoverStart">—</span><span class="turnover-source">ОБОРОТ · RUB</span><span id="turnoverEnd">—</span></div></section>
-<div class="stats"><div class="stat"><span class="muted">Заявок создано</span><strong id="requestCount">0</strong><small>в вашем аккаунте</small></div><div class="stat"><span class="muted">Сеть</span><strong style="font-size:17px">TRC-20</strong><small>TRON</small></div></div>
-<div class="section-head"><b>Последние операции</b><button onclick="go('deals')">Все заявки →</button></div><div id="history" class="empty">Операций пока нет</div></section><section id="insurance" class="page">
-<div class="eyebrow">ACCOUNT PROTECTION / COLLATERAL</div><div class="title">Страховой депозит</div><p class="subtitle">Отдельный раздел обеспечения аккаунта и его статуса.</p>
-<div class="insurance-hero"><span class="insurance-state">● ОБЕСПЕЧЕНИЕ СЧЁТА</span><div class="insurance-amount"><span id="insurancePageBalance">0,00</span></div><div class="insurance-caption">USDT · TRC-20 · Страховой баланс</div></div>
-<div class="insurance-actions"><button class="primary" onclick="openModal('deposit');const p=document.getElementById('depositPurpose');if(p)p.value='insurance'">Пополнить депозит</button><button onclick="go('balance')">Кошелёк</button></div>
-<div class="home-kpis"><div class="home-kpi"><span>СТАТУС АККАУНТА</span><b class="gold" id="insuranceMembership">Обычный</b></div><div class="home-kpi"><span>VIP-ПОРОГ</span><b>1 500 USDT</b></div></div>
-<div class="insurance-info"><b>Минимальный страховой депозит</b><p>Для работы с обычными ордерами требуется не менее <strong>250 USDT</strong>. Для доступа к VIP-ордерам — не менее <strong>500 USDT</strong> на страховом балансе.</p></div><div class="insurance-info" style="margin-top:9px"><b>Как работает страховой депозит</b><p>Средства учитываются отдельно от рабочего баланса. Зачисление отражается после проверки заявки администратором.</p></div>
-<div class="section-head"><b>История пополнений</b><button onclick="go('deals')">Все заявки →</button></div><div id="insuranceHistory" class="empty">Заявок по депозиту пока нет</div>
-</section><section id="profile" class="page">
-<div class="eyebrow">ACCOUNT / PERSONAL AREA</div><div class="title">Мой профиль</div><p class="subtitle">Личные данные, статус аккаунта и управление доступом.</p>
-<div class="profile"><div class="avatar" id="avatar">V</div><div class="info"><b id="profileName">Личный кабинет</b><span id="profileVipIcon" class="vip-client-icon" style="display:none" title="VIP-клиент" aria-label="VIP-клиент">👑 VIP</span><div class="muted" id="profileMeta">Аккаунт не подключён</div></div><span class="pill" id="membershipBadge">● Обычный</span></div>
-<div class="card"><div class="section-kicker">ACCOUNT STATUS</div><div class="row"><b>Статус аккаунта</b><span class="pill" id="profileStatus">Обычный</span></div><p>Ваш уровень доступа отображается здесь и обновляется по данным аккаунта.</p></div>
-<div class="section-head"><b>Личные данные</b></div><div class="card"><div class="section-kicker">EMAIL</div><div id="profileEmail" style="font-size:13px;font-weight:750;overflow-wrap:anywhere">Не указан</div><div class="notice">Электронная почта используется для входа в аккаунт и связи с сервисом.</div></div>
-<div class="section-head"><b>Управление аккаунтом</b></div><div class="card"><button class="btn" onclick="openAuth('login')">Открыть вход</button><button class="btn" style="margin-top:9px;background:#211d16;color:var(--gold2);border-color:#665434" onclick="if(confirm('Выйти из аккаунта?'))logoutUser()">Выйти из аккаунта</button></div>
-<div class="notice">Если заметили незнакомую активность, обратитесь в поддержку.</div>
-</section><section id="details" class="page"><div class="eyebrow">WALLET / DEPOSIT DETAILS</div><div class="title">Реквизиты</div><p class="subtitle">Адрес и инструкция для пополнения счёта.</p><div class="card"><div class="coin"><span class="tether">₮</span> USDT · TRC-20</div><p class="muted" style="line-height:1.6">Отправляйте USDT только через сеть TRON (TRC-20). Перевод через другую сеть может привести к потере средств.</p><div class="addressbox"><div class="address" id="depositAddress">TGyBUd8Lf4ppKuifHSsWkVGgU46EjKRCYk</div><div class="copyrow"><button onclick="copyAddress()">Скопировать адрес</button></div></div><div class="notice">Перед отправкой внимательно проверьте сеть и адрес. Зачисление не происходит мгновенно: сначала требуется проверка транзакции.</div></div></section><section id="support" class="page"><div class="eyebrow">CLIENT CARE</div><div class="title">Поддержка</div><p class="subtitle">Связь с командой поддержки.</p><div class="card"><div class="row"><b>Сообщения</b><span class="pill">Онлайн-запрос</span></div><p>Опишите вопрос — сообщение сохранится в вашем обращении.</p><div id="chat" class="chat"><div class="empty">Войдите, чтобы начать обращение в поддержку.</div></div><div class="field"><textarea id="message" maxlength="2000" placeholder="Напишите сообщение..."></textarea></div><button class="btn" onclick="sendMessage()">Отправить сообщение</button><div class="notice">Ответ администратора появится в этом чате.</div></div></section>
-</main>
+  <div class="screen-heading"><span class="screen-icon"><svg viewBox="0 0 32 32"><path d="M3 5h26L18 27h-5z"/><path d="M16 5h13L18 27"/></svg></span><div><h1>VANTEXPAY</h1></div><span class="secure-tag">SECURE FINANCE</span></div>
+  <div class="hero-capital"><div class="hero-copy"><span>Ваш капитал</span><strong><span id="homeWorkingBalance">0,00</span> USDT</strong><small>Рабочий баланс</small></div><div class="hero-watermark">V</div></div>
+  <div class="home-mini-stats">
+    <div class="mini-stat"><span class="mini-icon shield">◇</span><div><small>Страховой</small><b id="homeInsuranceKpi">0,00 USDT</b></div></div>
+    <div class="mini-stat"><span class="mini-icon layers">▰</span><div><small>В резерве</small><b id="homeReservedBalance">0,00 USDT</b></div></div>
+  </div>
+  <div class="home-shortcuts">
+    <button class="shortcut" onclick="go('deals')"><span class="shortcut-icon">☷</span><b>Ордера</b></button>
+    <button class="shortcut" onclick="go('balance')"><span class="shortcut-icon">▣</span><b>Кошелёк</b></button>
+    <button class="shortcut" onclick="go('insurance')"><span class="shortcut-icon">◇</span><b>Страховой</b></button>
+  </div>
+  <div class="template-panel home-statistics">
+    <div class="panel-title"><span class="panel-icon">▥</span><b>Статистика</b></div>
+    <div class="metric-row"><span>◉　Заявок создано</span><b id="requestCount">0</b></div>
+    <div class="metric-row"><span>◷　В обработке</span><b id="homeProcessingCount">0</b></div>
+    <div class="metric-row"><span>▣　Выполнено</span><b id="homeCompletedCount">0</b></div>
+    <div class="metric-row"><span>♧　Успешность</span><b id="homeSuccessRate">—</b></div>
+  </div>
+  <div class="section-head"><b>Последние операции</b><button onclick="go('balance')">Вся история →</button></div>
+  <div id="homeRecent" class="empty">Операции появятся после входа в аккаунт</div>
+</section>
+<section id="deals" class="page">
+  <div class="screen-heading"><span class="screen-icon">▤</span><div><h1>Ордера</h1><p>Лента предложений и ваши операции.</p></div><span class="deal-active">● Система активна</span></div>
+  <div class="deal-tabs"><button class="selected" onclick="setDealTab('Стакан',this)">Все ордера</button><button onclick="setDealTab('В работе',this)">В работе</button><button onclick="setDealTab('История',this)">Проверка</button></div>
+  <div id="dealBoard"></div>
+  <div class="deal-balance">Рабочий баланс <b id="dealWorkingBalance">0,00 USDT</b><span>Статус аккаунта <b id="dealMembership">Обычный</b></span></div>
+  <div class="section-head"><b>Ваши заявки</b><button onclick="refreshDemoOrders()">Обновить ↻</button></div>
+  <div id="dealList" class="empty">Войдите, чтобы увидеть ваши заявки.</div>
+  <div class="deal-filters"><button class="selected" onclick="setDealFilter('Все',this)">Все</button><button onclick="setDealFilter('VIP',this)">VIP</button></div>
+  <div id="adminQueueCard" class="request" onclick="openDemoOrders()"><div><span class="request-tag">RUB ⇄ USDT</span><b>Свободных предложений: <span id="adminPendingCount">0</span></b><span class="muted">Открыть ленту ордеров ›</span></div></div>
+</section>
+<section id="balance" class="page">
+  <div class="screen-heading"><span class="screen-icon">▣</span><div><h1>Кошелёк</h1><p>Рабочие средства, пополнения и выводы.</p></div></div>
+  <div class="wallet-hero">
+    <div class="coin"><span class="tether">₮</span> USDT / TRC-20</div>
+    <strong><span id="workingBalance">0,00</span> USDT</strong>
+    <small>Доступно на рабочем счёте</small>
+    <span class="wallet-watermark">₮</span>
+  </div>
+  <div class="wallet-actions"><button class="primary" onclick="openModal('deposit')">↓　Пополнить счёт</button><button onclick="openModal('withdraw')">↑　Запросить вывод</button></div>
+  <div class="template-panel requisites-panel">
+    <div class="panel-title"><span class="panel-icon">▤</span><b>Реквизиты для перевода</b></div>
+    <div class="requisite-inner"><div class="coin"><span class="tether">₮</span> USDT · TRC-20</div><p>Адрес пополнения и инструкции по сети TRON находятся в отдельном разделе.</p><button class="btn" onclick="go('details')">Открыть реквизиты →</button></div>
+  </div>
+  <div class="section-head"><b>История операций</b><button onclick="go('deals')">Все заявки →</button></div>
+  <div id="history" class="empty">Операций пока нет</div>
+  <div id="turnoverCard" hidden><span id="turnoverTitle"></span><span id="turnoverValue"></span><span id="turnoverStart"></span><span id="turnoverEnd"></span><div class="turnover-chart"></div></div>
+  <div class="stats" hidden><div class="stat"><strong id="requestCountWallet">0</strong></div></div>
+  <span id="insuranceBalance" hidden>0,00 USDT</span><span id="homeInsuranceBalance" hidden>0,00 USDT</span><span id="turnoverEmpty" hidden></span>
+</section>
+<section id="insurance" class="page">
+  <div class="screen-heading"><span class="screen-icon">◇</span><div><h1>Страховой депозит</h1><p>Отдельный раздел обеспечения аккаунта.</p></div></div>
+  <div class="insurance-hero">
+    <div class="coin">◈　Обеспечение счёта</div>
+    <strong><span id="insurancePageBalance">0,00</span> USDT</strong>
+    <small>USDT · TRC-20 · Страховой баланс</small>
+    <span class="insurance-watermark">◇</span>
+  </div>
+  <div class="home-mini-stats">
+    <div class="mini-stat"><div><small>Статус аккаунта</small><b id="insuranceMembership">Обычный</b></div></div>
+    <div class="mini-stat"><div><small>VIP-порог</small><b>1 500 USDT</b></div></div>
+  </div>
+  <div class="template-panel info-panel"><span class="panel-icon">▣</span><div><b>Минимальный страховой депозит</b><p>Для работы с обычными ордерами требуется не менее 250 USDT. Для доступа к VIP-ордерам — не менее 500 USDT.</p></div></div>
+  <div class="template-panel info-panel"><span class="panel-icon">▣</span><div><b>Как работает депозит</b><p>Средства учитываются отдельно от рабочего баланса. Зачисление отражается после проверки администратором.</p></div></div>
+  <div class="wallet-actions"><button class="primary" onclick="openModal('deposit');const p=document.getElementById('depositPurpose');if(p)p.value='insurance'">Пополнить депозит</button><button onclick="go('balance')">Кошелёк</button></div>
+  <div class="section-head"><b>История пополнений</b><button onclick="go('deals')">Все заявки →</button></div><div id="insuranceHistory" class="empty">Заявок по депозиту пока нет</div>
+</section>
+<section id="profile" class="page">
+  <div class="screen-heading"><span class="screen-icon">♙</span><div><h1>Мой профиль</h1><p>Личные данные, статус аккаунта и управление доступом.</p></div></div>
+  <div class="profile template-panel"><div class="avatar" id="avatar">V</div><div class="info"><b id="profileName">Личный кабинет</b><span id="profileVipIcon" class="vip-client-icon" style="display:none" title="VIP-клиент" aria-label="VIP-клиент">👑 VIP</span><div class="muted" id="profileMeta">Аккаунт не подключён</div></div><span class="pill" id="membershipBadge">● Обычный</span></div>
+  <div class="template-panel"><div class="panel-title"><b>Статус аккаунта</b><span class="pill" id="profileStatus">Обычный</span></div><p>Ваш уровень доступа отображается здесь и обновляется по данным аккаунта.</p></div>
+  <div class="template-panel"><div class="panel-title"><b>Личные данные</b></div><small>EMAIL</small><div id="profileEmail" class="profile-email">Не указан</div><p>Электронная почта используется для входа в аккаунт и связи с сервисом.</p></div>
+  <div class="template-panel"><div class="panel-title"><b>Управление аккаунтом</b></div><button class="btn" onclick="openAuth('login')">Открыть вход</button><button class="btn secondary-btn" onclick="if(confirm('Выйти из аккаунта?'))logoutUser()">Выйти из аккаунта</button></div>
+  <div class="notice">Если заметили незнакомую активность, обратитесь в поддержку.</div>
+</section>
+<section id="details" class="page">
+  <div class="screen-heading"><span class="screen-icon">▣</span><div><h1>Реквизиты для перевода</h1><p>Адрес пополнения и инструкция для сети TRON.</p></div></div>
+  <div class="template-panel">
+    <div class="coin"><span class="tether">₮</span> USDT · TRC-20</div>
+    <p>Отправляйте USDT только через сеть TRON (TRC-20). Перевод через другую сеть может привести к потере средств.</p>
+    <div class="addressbox"><small>Адрес для пополнения · TRC-20</small><div class="address" id="depositAddress">TGyBUd8Lf4ppKuifHSsWkVGgU46EjKRCYk</div><div class="copyrow"><button onclick="copyAddress()">Скопировать адрес</button></div></div>
+    <div class="notice">Перед отправкой внимательно проверьте сеть и адрес. Зачисление отражается после проверки транзакции.</div>
+  </div>
+</section>
+<section id="support" class="page">
+  <div class="screen-heading"><span class="screen-icon">♧</span><div><h1>Поддержка</h1><p>Связь с командой поддержки.</p></div></div>
+  <div class="template-panel"><div class="panel-title"><b>Сообщения</b><span class="pill">Онлайн-запрос</span></div><p>Опишите вопрос — сообщение сохранится в вашем обращении.</p><div id="chat" class="chat"><div class="empty">Войдите, чтобы начать обращение в поддержку.</div></div><div class="field"><textarea id="message" maxlength="2000" placeholder="Напишите сообщение..."></textarea></div><button class="btn primary" onclick="sendMessage()">Отправить сообщение</button><div class="notice">Ответ администратора появится в этом чате.</div></div>
+</section>
 <nav id="bottomNav" class="bottom">
 <button class="active" onclick="go('home',this)"><i><svg viewBox="0 0 32 32"><path d="m4 15 12-11 12 11v13H19v-9h-6v9H4z"/></svg></i>Главная</button>
 <button onclick="go('deals',this)"><i><svg viewBox="0 0 32 32"><path d="M9 3h14a2 2 0 0 1 2 2v24l-9-5-9 5V5a2 2 0 0 1 2-2Z"/><path d="M12 10h8M12 15h8"/></svg></i>Ордера</button>
@@ -158,7 +204,7 @@ async function submitDeposit(){const amount=Number(document.getElementById("amou
 async function submitWithdraw(){const workingBalance=Number(currentUser?.working_balance||0);if(workingBalance<=1)return toast("Недостаточно средств");if(workingBalance<=300)return toast("Для работы необходимо 300 USDT на рабочем балансе");if(workingBalance>300)return toast("Обратитесь в поддержку");const amount=Number(document.getElementById("amount").value),address=document.getElementById("address").value.trim();if(!Number.isFinite(amount)||amount<=0||!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address))return toast("Проверьте сумму и адрес TRC-20");try{await api("/api/requests",{method:"POST",body:JSON.stringify({kind:"withdraw",amount,network:"TRC-20",walletAddress:address})});await loadRequests();closeModal();toast("Запрос на вывод отправлен на проверку")}catch(e){toast(e.message)}}
 async function loadRequests(){try{const d=await api("/api/requests");requests=d.items;renderRequests();renderHistory()}catch(e){toast(e.message)}}
 function statusText(s){return ({demo_pending:"Ожидает проверки",pending:"Ожидайте, администратор проверяет вашу заявку",approved:"Зачислено после проверки",completed:"Выполнено",rejected:"Отклонено администратором",cancelled:"Отменено"})[s]||"На рассмотрении"}
-function renderRequests(){const el=document.getElementById("dealList");document.getElementById("requestCount").textContent=requests.length;if(!token){el.className="empty";el.textContent="Войдите в аккаунт, чтобы увидеть заявки.";return}el.className=requests.length?"":"empty";el.innerHTML=requests.map(r=>'<div class="item"><div class="row"><div><b>'+(r.kind==="deposit"?"Пополнение · "+(r.purpose==="insurance"?"Страховой депозит":"Рабочий баланс"):"Вывод USDT")+'</b><div class="muted" style="font-size:12px;margin-top:5px">TRC-20 · '+new Date(r.created_at).toLocaleString("ru-RU")+'</div></div><div class="amount">'+Number(r.amount).toLocaleString("ru-RU")+' USDT</div></div><span class="status">'+statusText(r.status)+'</span>'+(r.admin_note?'<div class="muted" style="margin-top:8px">'+escapeHtml(r.admin_note)+'</div>':'')+'</div>').join("")||"Заявок пока нет"}
+function renderRequests(){const el=document.getElementById("dealList");document.getElementById("requestCount").textContent=requests.length;const states=requests.map(r=>String(r.status||"").toLowerCase());const processing=states.filter(s=>/process|pending|review|обработ|ожидан|провер/.test(s)).length;const completed=states.filter(s=>/complete|approved|done|выполн|заверш/.test(s)).length;const pc=document.getElementById("homeProcessingCount"),cc=document.getElementById("homeCompletedCount"),sr=document.getElementById("homeSuccessRate");if(pc)pc.textContent=processing;if(cc)cc.textContent=completed;if(sr)sr.textContent=requests.length?Math.round(completed/requests.length*100)+"%":"—";if(!token){el.className="empty";el.textContent="Войдите в аккаунт, чтобы увидеть заявки.";return}el.className=requests.length?"":"empty";el.innerHTML=requests.map(r=>'<div class="item"><div class="row"><div><b>'+(r.kind==="deposit"?"Пополнение · "+(r.purpose==="insurance"?"Страховой депозит":"Рабочий баланс"):"Вывод USDT")+'</b><div class="muted" style="font-size:12px;margin-top:5px">TRC-20 · '+new Date(r.created_at).toLocaleString("ru-RU")+'</div></div><div class="amount">'+Number(r.amount).toLocaleString("ru-RU")+' USDT</div></div><span class="status">'+statusText(r.status)+'</span>'+(r.admin_note?'<div class="muted" style="margin-top:8px">'+escapeHtml(r.admin_note)+'</div>':'')+'</div>').join("")||"Заявок пока нет"}
 function renderHistory(){const e=document.getElementById("history");e.className=requests.length?"":"empty";e.innerHTML=requests.slice(0,5).map(r=>'<div class="item"><b>'+(r.kind==="deposit"?"Пополнение":"Вывод")+' · '+Number(r.amount).toLocaleString("ru-RU")+' USDT</b><div class="muted" style="font-size:12px;margin-top:6px">'+new Date(r.created_at).toLocaleString("ru-RU")+' · '+statusText(r.status)+'</div></div>').join("")||"Операций пока нет";const recent=document.getElementById("homeRecent");if(recent){recent.className=requests.length?"":"empty";recent.innerHTML=requests.slice(0,3).map(r=>'<div class="item"><b>'+(r.kind==="deposit"?"Пополнение":"Вывод")+' · '+Number(r.amount).toLocaleString("ru-RU")+' USDT</b><div class="muted">'+statusText(r.status)+'</div></div>').join("")||"Операции появятся после входа в аккаунт"}const ins=document.getElementById("insuranceHistory");if(ins){const rows=requests.filter(r=>r.kind==="deposit"&&r.purpose==="insurance");ins.className=rows.length?"":"empty";ins.innerHTML=rows.slice(0,5).map(r=>'<div class="item"><b>Пополнение · '+Number(r.amount).toLocaleString("ru-RU")+' USDT</b><div class="muted">'+new Date(r.created_at).toLocaleString("ru-RU")+' · '+statusText(r.status)+'</div></div>').join("")||"Заявок по депозиту пока нет"}}
 async function sendMessage(){if(!requireLogin())return;const e=document.getElementById("message"),body=e.value.trim();if(!body)return toast("Введите сообщение");try{await api("/api/support/messages",{method:"POST",body:JSON.stringify({body})});e.value="";await loadMessages();toast("Сообщение сохранено")}catch(err){toast(err.message)}}
 async function loadMessages(){try{const d=await api("/api/support/messages");renderMessages(d.items)}catch(e){toast(e.message)}}
