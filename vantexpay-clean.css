@@ -494,3 +494,98 @@ button{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
  .hero-capital{min-height:176px;padding:22px 17px}
  .hero-copy strong{font-size:clamp(36px,10vw,45px);gap:7px}
 }
+
+/* SOLONKS PAY home hero — intentional top-left alignment and premium balance card */
+.appbar .appmark{font-style:normal!important}
+.appbar .brand-word{font-size:19px;font-weight:900;letter-spacing:.1px}
+.appbar .brand-word small{display:block}
+.hero-capital{
+ position:relative;
+ display:flex;
+ align-items:flex-start!important;
+ justify-content:flex-start!important;
+ min-height:184px;
+ padding:25px 22px 22px!important;
+ overflow:hidden;
+ border:1px solid #168fd0;
+ border-radius:22px;
+ background:
+  radial-gradient(ellipse at 92% 92%,#087acb65 0%,transparent 42%),
+  radial-gradient(ellipse at 70% 0%,#1b75ae38 0%,transparent 55%),
+  linear-gradient(135deg,#12395c 0%,#0a2340 55%,#07182c 100%);
+ box-shadow:inset 0 1px 0 #b5eaff22,0 12px 30px #0006,0 0 24px #008dff18;
+}
+.hero-copy{
+ position:relative;
+ z-index:2;
+ display:flex;
+ flex-direction:column;
+ align-items:flex-start!important;
+ justify-content:flex-start!important;
+ width:100%;
+ margin:0!important;
+ padding:0!important;
+ gap:16px!important;
+ text-align:left!important;
+}
+.hero-copy>span{
+ display:block;
+ margin:0;
+ color:#d8f3ff;
+ font-size:17px;
+ line-height:1.25;
+ font-weight:850;
+ letter-spacing:.1px;
+}
+.hero-copy strong{
+ display:flex;
+ align-items:baseline;
+ justify-content:flex-start;
+ flex-wrap:nowrap;
+ gap:9px;
+ width:100%;
+ margin:0;
+ color:#f4f9ff;
+ font-size:clamp(35px,9.3vw,43px)!important;
+ font-weight:950;
+ line-height:1.08;
+ letter-spacing:-1.4px;
+ white-space:nowrap;
+ text-shadow:0 2px 18px #42caff2b;
+}
+.hero-copy strong>span{
+ display:inline-block;
+ flex:0 1 auto;
+ min-width:0;
+ font-size:1em!important;
+ font-weight:950;
+ letter-spacing:-1.4px;
+ white-space:nowrap;
+}
+.hero-copy strong>em{
+ display:inline-block;
+ flex:0 0 auto;
+ font-size:.58em;
+ font-style:normal;
+ font-weight:900;
+ letter-spacing:-.3px;
+}
+.hero-copy small{display:none!important}
+.hero-watermark{
+ position:absolute;
+ z-index:1;
+ right:20px;
+ top:-22px;
+ color:#68cfff13;
+ font-size:220px;
+ font-weight:950;
+ font-style:italic;
+ line-height:1;
+ pointer-events:none;
+}
+@media(max-width:390px){
+ .hero-capital{min-height:170px;padding:22px 18px!important}
+ .hero-copy{gap:15px!important}
+ .hero-copy>span{font-size:16px}
+ .hero-copy strong{font-size:clamp(33px,8.9vw,39px)!important;gap:7px}
+}
