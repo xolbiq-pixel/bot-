@@ -4,16 +4,16 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080a10"><title>SOLANKS PAY — Личный кабинет</title>
 <meta name="description" content="SOLANKS PAY — личный кабинет, ордера и управление балансом.">
-<link rel="stylesheet" href="./vantexpay-clean.css?v=8"><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="./vantexpay-clean.css?v=9"><script src="https://telegram.org/js/telegram-web-app.js"></script>
   
 </head>
-<body><div id="blockedScreen" aria-hidden="true"></div><div id="entryRoot"><div class="entry-gate"><div class="entry-card"><div class="entry-brand"><span class="appmark">V</span><span>SOLANKS <span>PAY</span></span></div><div class="entry-title">Добро пожаловать</div><p class="muted">Создайте аккаунт или войдите, чтобы открыть личный кабинет.</p><div class="tabs"><button id="entryLoginTab" onclick="renderEntry('login')">Войти</button><button id="entryRegisterTab" class="on" onclick="renderEntry('register')">Регистрация</button></div><div id="entryFields"></div><div id="entryError" class="entry-error"></div><div class="entry-foot">Защищённый доступ к вашему личному кабинету</div></div></div></div><main class="shell">
+<body><div id="blockedScreen" aria-hidden="true"></div><div id="entryRoot"><div class="entry-gate"><div class="entry-card"><div class="entry-brand"><span class="appmark">S</span><span>SOLANKS <span>PAY</span></span></div><div class="entry-title">Добро пожаловать</div><p class="muted">Создайте аккаунт или войдите, чтобы открыть личный кабинет.</p><div class="tabs"><button id="entryLoginTab" onclick="renderEntry('login')">Войти</button><button id="entryRegisterTab" class="on" onclick="renderEntry('register')">Регистрация</button></div><div id="entryFields"></div><div id="entryError" class="entry-error"></div><div class="entry-foot">Защищённый доступ к вашему личному кабинету</div></div></div></div><main class="shell">
 <header class="appbar">
-  <div class="appbrand"><span class="appmark">V</span><span class="brand-word">SOLANKS <span>PAY</span><small>мини-приложение</small></span></div>
+  <div class="appbrand"><span class="appmark">S</span><span class="brand-word">SOLANKS <span>PAY</span><small>мини-приложение</small></span></div>
   <div class="appbar-caption">SECURE FINANCE</div>
 </header>
 <section id="home" class="page active">
-  <div class="hero-capital"><div class="hero-copy"><span>Ваш капитал</span><strong><span id="homeWorkingBalance">0,00</span> USDT</strong><small>Рабочий баланс</small></div><div class="hero-watermark">V</div></div>
+  <div class="hero-capital"><div class="hero-copy"><span>Ваш капитал</span><strong><span id="homeWorkingBalance">0,00</span> USDT</strong><small>Рабочий баланс</small></div><div class="hero-watermark">S</div></div>
   <div class="home-mini-stats">
     <div class="mini-stat"><span class="mini-icon shield"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8 20 6v5.6c0 5-3.3 8.3-8 10.1-4.7-1.8-8-5.1-8-10.1V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span><div><small>Страховой</small><b id="homeInsuranceKpi">0,00 USDT</b></div></div>
     <div class="mini-stat"><span class="mini-icon layers"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></span><div><small>В резерве</small><b id="homeReservedBalance">0,00 USDT</b></div></div>
@@ -81,7 +81,7 @@
 </section>
 <section id="profile" class="page">
   <div class="screen-heading"><span class="screen-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c.7-4.2 3.4-6.3 8-6.3s7.3 2.1 8 6.3"/></svg></span><div><h1>Мой профиль</h1><p>Личные данные, статус аккаунта и управление доступом.</p></div></div>
-  <div class="profile template-panel"><div class="avatar" id="avatar">V</div><div class="info"><b id="profileName">Личный кабинет</b><span id="profileVipIcon" class="vip-client-icon" style="display:none" title="VIP-клиент" aria-label="VIP-клиент">👑 VIP</span><div class="muted" id="profileMeta">Аккаунт не подключён</div></div><span class="pill" id="membershipBadge">● Обычный</span></div>
+  <div class="profile template-panel"><div class="avatar" id="avatar">S</div><div class="info"><b id="profileName">Личный кабинет</b><span id="profileVipIcon" class="vip-client-icon" style="display:none" title="VIP-клиент" aria-label="VIP-клиент">👑 VIP</span><div class="muted" id="profileMeta">Аккаунт не подключён</div></div><span class="pill" id="membershipBadge">● Обычный</span></div>
   <div class="template-panel"><div class="panel-title"><b>Статус аккаунта</b><span class="pill" id="profileStatus">Обычный</span></div><p>Ваш уровень доступа отображается здесь и обновляется по данным аккаунта.</p></div>
   <div class="template-panel"><div class="panel-title"><b>Личные данные</b></div><small>EMAIL</small><div id="profileEmail" class="profile-email">Не указан</div><p>Электронная почта используется для входа в аккаунт и связи с сервисом.</p></div>
   <div class="template-panel"><div class="panel-title"><b>Управление аккаунтом</b></div><button class="btn" onclick="openAuth('login')">Открыть вход</button><button class="btn secondary-btn" onclick="if(confirm('Выйти из аккаунта?'))logoutUser()">Выйти из аккаунта</button></div>
