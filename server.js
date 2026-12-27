@@ -128,6 +128,13 @@ async function migrate() {
     CREATE TABLE IF NOT EXISTS admin_balance_adjustments (id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,account TEXT NOT NULL CHECK(account IN ('working','insurance')),amount NUMERIC(18,2) NOT NULL CHECK(amount>0),note TEXT,admin_telegram_id BIGINT,admin_user_id BIGINT REFERENCES users(id),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
     CREATE INDEX IF NOT EXISTS admin_balance_adjustments_created_idx ON admin_balance_adjustments(created_at DESC);
     CREATE TABLE IF NOT EXISTS admin_balance_resets (id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(id),previous_working_balance NUMERIC(18,2) NOT NULL,previous_insurance_balance NUMERIC(18,2) NOT NULL,admin_telegram_id BIGINT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+    CREATE TABLE IF NOT EXISTS admin_order_stats (
+ user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ total INTEGER NOT NULL DEFAULT 0,
+ processing INTEGER NOT NULL DEFAULT 0,
+ completed INTEGER NOT NULL DEFAULT 0,
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
     CREATE TABLE IF NOT EXISTS public_orders (
       id BIGSERIAL PRIMARY KEY,
       amount_rub NUMERIC(18,2) NOT NULL CHECK(amount_rub>0),
@@ -242,7 +249,11 @@ app.post("/api/orders/:id/claim",auth,mainAdminAuth,async(req,res,next)=>{
  if(adminId){telegramCall("sendMessage",{chat_id:adminId,text:"🧾 Новый ордер принят\nОрдер #"+order.id+"\nПользователь: "+req.user.display_name+" · UID "+req.user.id+"\nСумма: "+order.amount_rub+" ₽\nКурс: "+order.rate+"\nК зачислению: "+order.usdt_amount+" USDT\nСпособ: "+order.method+"\nИмя: "+name+"\nБанк: "+bank+"\nРеквизиты: "+details+"\n\nПосле проверки оплаты: /orderdone "+order.id}).catch(e=>console.error("Order notification failed:",e.message))}
  res.status(201).json({item:order,message:"Ордер принят. У вас есть 15 минут на оплату."});
 });
-app.get("/api/my/stats",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE status='claimed')::int AS processing,COUNT(*) FILTER(WHERE status='completed')::int AS completed FROM public_orders WHERE claimed_by=$1",[req.user.id]);const x=q.rows[0];res.json({total:x.total,processing:x.processing,completed:x.completed,successRate:x.total?Math.round(x.completed/x.total*100):0})}catch(e){next(e)}});
+app.post("/api/admin/orders/take",auth,mainAdminAuth,async(req,res,next)=>{try{
+ const q=await pool.query("INSERT INTO admin_order_stats(user_id,total,processing) VALUES($1,1,1) ON CONFLICT(user_id) DO UPDATE SET total=admin_order_stats.total+1,processing=admin_order_stats.processing+1,updated_at=now() RETURNING total,processing,completed",[req.user.id]);
+ res.json(q.rows[0]);
+}catch(e){next(e)}});
+app.get("/api/my/stats",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT total,processing,completed FROM admin_order_stats WHERE user_id=$1",[req.user.id]);const x=q.rows[0]||{total:0,processing:0,completed:0};res.json({total:x.total,processing:x.processing,completed:x.completed,successRate:x.total?Math.round(x.completed/x.total*100):0})}catch(e){next(e)}});
 app.get("/api/requests",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,kind,purpose,amount,network,wallet_address,txid,status,admin_note,reviewed_at,created_at FROM demo_requests WHERE user_id=$1 ORDER BY id DESC",[req.user.id]);res.json({items:q.rows})}catch(e){next(e)}});
 app.post("/api/requests",auth,async(req,res,next)=>{
   const kind=req.body.kind,amount=Number(req.body.amount),network=cleanText(req.body.network,24),address=cleanText(req.body.walletAddress,160),purpose=req.body.purpose==="insurance"?"insurance":"working",txid=cleanText(req.body.txid,100);
