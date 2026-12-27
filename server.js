@@ -334,8 +334,12 @@ app.post("/api/telegram/link",auth,async(req,res,next)=>{
     const user = verifyTelegramWebAppData(req.body?.initData,process.env.TELEGRAM_BOT_TOKEN_2||"");
     if (!user) return res.status(401).json({error:"Не удалось подтвердить Telegram-аккаунт. Откройте приложение через официального бота."});
     const username = cleanText(user.username,64).replace(/^@/,"").toLowerCase() || null;
+    const previous = await pool.query("SELECT telegram_id,telegram_username FROM users WHERE id=$1 AND role='user'",[req.user.id]);
     const q = await pool.query("UPDATE users SET telegram_id=$1,telegram_username=$2 WHERE id=$3 AND role='user' AND is_blocked=false AND is_deleted=false RETURNING id,telegram_id,telegram_username",[String(user.id),username,req.user.id]);
     if (!q.rowCount) return res.status(409).json({error:"Не удалось привязать Telegram к этому аккаунту"});
+    if (!previous.rowCount || String(previous.rows[0].telegram_id||"")!==String(user.id) || (previous.rows[0].telegram_username||null)!==q.rows[0].telegram_username) {
+      pool.query("SELECT id,display_name,email,telegram_id,telegram_username FROM users WHERE id=$1",[req.user.id]).then(x=>x.rowCount&&notifyTelegramLinkedUser(x.rows[0])).catch(err=>console.error("Telegram profile notification failed:",err.message));
+    }
     res.json({ok:true,telegramUsername:q.rows[0].telegram_username});
   } catch(e) { if(e.code==="23505") return res.status(409).json({error:"Этот Telegram-аккаунт уже привязан к другому профилю"}); next(e); }
 });
@@ -526,7 +530,13 @@ async function restrictBlockedTelegramChat(chatId){
 }
 async function notifyTelegramNewUser(user){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;
- await telegramCall("sendMessage",{chat_id:adminId,text:"🆕 Заявка на регистрацию сервис\n\nUID: "+user.id+"\nИмя: "+user.display_name+"\nEmail: "+user.email+"\n\nПользователь не получит доступ, пока ты не примешь решение.",reply_markup:{inline_keyboard:[[{text:"✅ Одобрить",callback_data:"vtx_reg_approve_"+user.id},{text:"❌ Отклонить",callback_data:"vtx_reg_reject_"+user.id}]]}});
+ const handle=user.telegram_username?"@"+user.telegram_username:"ещё не привязан";
+ await telegramCall("sendMessage",{chat_id:adminId,text:"🆕 Заявка на регистрацию VANTEXPAY\n\nUID: "+user.id+"\nИмя: "+user.display_name+"\nEmail: "+user.email+"\nTelegram: "+handle+"\nTelegram ID: "+(user.telegram_id||"пока нет")+(user.telegram_username?"":"\n\nUsername появится после привязки Telegram в приложении.")+"\n\nПользователь не получит доступ, пока ты не примешь решение.",reply_markup:{inline_keyboard:[[{text:"✅ Одобрить",callback_data:"vtx_reg_approve_"+user.id},{text:"❌ Отклонить",callback_data:"vtx_reg_reject_"+user.id}]]}});
+}
+async function notifyTelegramLinkedUser(user){
+ const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;
+ const handle=user.telegram_username?"@"+user.telegram_username:"не задан (публичного username нет)";
+ await telegramCall("sendMessage",{chat_id:adminId,text:"🔗 Telegram привязан к аккаунту VANTEXPAY\n\nUID: "+user.id+"\nИмя: "+(user.display_name||"Без имени")+"\nEmail: "+(user.email||"не указан")+"\nTelegram: "+handle+"\nTelegram ID: "+(user.telegram_id||"—")});
 }
 async function notifyTelegramSupportMessage(item,user){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"").trim();
@@ -604,16 +614,16 @@ async function handleTelegramUpdate(update){
   if(userPage){
    const page=Math.max(0,Number(userPage[1])||0),limit=10,offset=page*limit;
    const total=await pool.query("SELECT COUNT(*)::int AS total FROM users WHERE role='user' AND is_deleted=false");
-   const rows=await pool.query("SELECT id,display_name FROM users WHERE role='user' AND is_deleted=false ORDER BY id DESC LIMIT $1 OFFSET $2",[limit,offset]);
+   const rows=await pool.query("SELECT id,display_name,telegram_username FROM users WHERE role='user' AND is_deleted=false ORDER BY id DESC LIMIT $1 OFFSET $2",[limit,offset]);
    const pages=Math.max(1,Math.ceil(total.rows[0].total/limit));
-   const keyboard=rows.rows.map(u=>[{text:u.display_name+" · UID "+u.id,callback_data:"vtx_admin_user_"+u.id}]);
+   const keyboard=rows.rows.map(u=>[{text:u.display_name+(u.telegram_username?" · @"+u.telegram_username:"")+" · UID "+u.id,callback_data:"vtx_admin_user_"+u.id}]);
    const nav=[];if(page>0)nav.push({text:"⬅️ Назад",callback_data:"vtx_users_page_"+(page-1)});if(page+1<pages)nav.push({text:"Вперёд ➡️",callback_data:"vtx_users_page_"+(page+1)});if(nav.length)keyboard.push(nav);
    await telegramCall("answerCallbackQuery",{callback_query_id:q.id});
    await telegramCall("sendMessage",{chat_id:chatId,text:"👥 Пользователи · страница "+(page+1)+" из "+pages+"\nВсего: "+total.rows[0].total+"\nПоказаны "+(offset+1)+"–"+(offset+rows.rowCount)+" из "+total.rows[0].total,reply_markup:{inline_keyboard:keyboard}});
    return;
   }
   const adminUser=String(q.data||"").match(/^vtx_admin_user_(\d+)$/);
-  if(adminUser){const u=await pool.query("SELECT id,display_name,email,working_balance,insurance_balance,reserved_balance,is_blocked FROM users WHERE id=$1 AND role='user' AND is_deleted=false",[adminUser[1]]);await telegramCall("answerCallbackQuery",{callback_query_id:q.id});if(!u.rowCount){await telegramCall("sendMessage",{chat_id:chatId,text:"Пользователь не найден."});return;}const v=u.rows[0];await telegramCall("sendMessage",{chat_id:chatId,text:"👤 "+v.display_name+"\nUID: "+v.id+"\nEmail: "+v.email+"\nСтатус: "+(v.is_blocked?"Заблокирован":"Активен")+"\n\nРабочий баланс: "+v.working_balance+" USDT\nСтраховой: "+v.insurance_balance+" USDT\nРезерв: "+v.reserved_balance+" USDT",reply_markup:{inline_keyboard:[[{text:v.is_blocked?"🔓 Разблокировать":"🔒 Заблокировать",callback_data:"vtx_user_"+(v.is_blocked?"unblock":"block")+"_"+v.id}],[{text:"💳 Начислить рабочий",callback_data:"vtx_give_working_"+v.id},{text:"🛡 Начислить страховой",callback_data:"vtx_give_insurance_"+v.id}],[{text:"📈 Изменить оборот",callback_data:"vtx_set_turnover_"+v.id}]]}});return;}
+  if(adminUser){const u=await pool.query("SELECT id,display_name,email,telegram_id,telegram_username,working_balance,insurance_balance,reserved_balance,is_blocked FROM users WHERE id=$1 AND role='user' AND is_deleted=false",[adminUser[1]]);await telegramCall("answerCallbackQuery",{callback_query_id:q.id});if(!u.rowCount){await telegramCall("sendMessage",{chat_id:chatId,text:"Пользователь не найден."});return;}const v=u.rows[0];await telegramCall("sendMessage",{chat_id:chatId,text:"👤 "+v.display_name+"\nUID: "+v.id+"\nEmail: "+v.email+"\nTelegram: "+(v.telegram_username?"@"+v.telegram_username:"username не указан")+"\nTelegram ID: "+(v.telegram_id||"—")+"\nСтатус: "+(v.is_blocked?"Заблокирован":"Активен")+"\n\nРабочий баланс: "+v.working_balance+" USDT\nСтраховой: "+v.insurance_balance+" USDT\nРезерв: "+v.reserved_balance+" USDT",reply_markup:{inline_keyboard:[[{text:v.is_blocked?"🔓 Разблокировать":"🔒 Заблокировать",callback_data:"vtx_user_"+(v.is_blocked?"unblock":"block")+"_"+v.id}],[{text:"💳 Начислить рабочий",callback_data:"vtx_give_working_"+v.id},{text:"🛡 Начислить страховой",callback_data:"vtx_give_insurance_"+v.id}],[{text:"📈 Изменить оборот",callback_data:"vtx_set_turnover_"+v.id}]]}});return;}
   const quickGive=String(q.data||"").match(/^vtx_give_(working|insurance)_(\d+)$/);
   if(quickGive){const u=await pool.query("SELECT id,display_name FROM users WHERE id=$1 AND role='user' AND is_deleted=false",[quickGive[2]]);await telegramCall("answerCallbackQuery",{callback_query_id:q.id});if(!u.rowCount){await telegramCall("sendMessage",{chat_id:chatId,text:"Пользователь не найден."});return}await telegramCall("sendMessage",{chat_id:chatId,text:"Введите сумму USDT для "+(quickGive[1]==="working"?"рабочего баланса":"страхового депозита")+" пользователя "+u.rows[0].display_name+" (UID "+u.rows[0].id+"). Ответьте на это сообщение.",reply_markup:{force_reply:true,selective:true}});return}
   const quickTurnover=String(q.data||"").match(/^vtx_set_turnover_(\d+)$/);
