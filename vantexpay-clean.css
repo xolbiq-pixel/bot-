@@ -181,3 +181,73 @@ button{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .home-statistics{margin-bottom:20px}
 #homeRecent{margin-bottom:10px}
 @media(max-width:390px){.shell{padding-bottom:calc(198px + env(safe-area-inset-bottom))!important}.home-brand-heading h1{font-size:20px}}
+
+/* Full-screen alignment to the approved VANTEXPAY reference */
+.home-brand-heading{display:none!important}
+.appbar{height:64px;margin-bottom:16px;padding:8px 18px}
+.appbrand .appmark{flex:0 0 38px}
+.page{padding-bottom:30px}
+.screen-heading{min-height:54px;margin:4px 0 16px}
+.screen-heading .screen-icon{flex-basis:34px;width:34px;height:34px}
+.screen-heading h1{font-size:19px;letter-spacing:-.35px}
+.screen-heading p{font-size:10px;max-width:290px}
+.deal-active{margin-left:auto}
+.deal-tabs{margin:2px 0 14px;padding:4px}
+.deal-card{min-height:100px;grid-template-columns:minmax(0,1fr) minmax(100px,auto);align-items:start;padding:13px 12px;border-radius:14px}
+.deal-card>div:first-child{padding-left:42px}
+.deal-card>div:nth-child(2){min-width:100px}
+.deal-rub{font-size:17px}
+.deal-method{line-height:1.45}
+.deal-usdt{font-size:15px}
+.deal-card-footer{align-items:center}
+.deal-state{display:inline-flex;align-items:center;min-height:25px}
+.deal-balance{margin:14px 0}
+#dealList .item,#history .item,#insuranceHistory .item{margin:0 0 9px;padding:13px;border-radius:13px;background:linear-gradient(145deg,#0b2138,#061323)}
+#dealList:not(.empty),#history:not(.empty),#insuranceHistory:not(.empty){display:flex;flex-direction:column;gap:8px}
+.wallet-hero{min-height:150px;padding:17px 16px}
+.wallet-hero>strong,.insurance-hero>strong{font-size:28px;letter-spacing:-.55px}
+.wallet-actions{gap:9px;margin:13px 0 18px}
+.wallet-actions button{min-height:46px;font-size:10px}
+.requisites-panel{padding:13px}
+.requisite-inner{padding:12px}
+.insurance-hero{min-height:145px}
+.home-mini-stats .mini-stat{min-height:62px;padding:11px}
+.info-panel{min-height:74px;padding:13px;border-radius:13px}
+.info-panel>.panel-icon{flex:0 0 30px;width:30px;height:30px;font-size:17px}
+.info-panel b{font-size:11px;line-height:1.35}
+.info-panel p{font-size:10px;line-height:1.5}
+#profile .profile{min-height:76px;padding:14px}
+#profile .avatar{width:46px;height:46px;flex-basis:46px;font-size:25px}
+#profile .profile .info b{font-size:14px}
+#profile .template-panel{padding:14px;margin-bottom:11px}
+#profile .template-panel .panel-title{justify-content:space-between}
+#profile .profile-email{padding:10px 11px;border:1px solid #1c4565;border-radius:10px;background:#041323;color:#c5eaff}
+#profile .template-panel .btn{width:100%;min-height:44px;margin-top:8px}
+#details .template-panel{padding:15px}
+#details .addressbox{padding:13px}
+#details .address{font-size:12px;line-height:1.55}
+#support .template-panel{padding:14px}
+#support .chat{min-height:240px;max-height:48dvh}
+#support .field textarea{min-height:82px}
+#support .btn{width:100%;min-height:46px}
+#home .hero-capital{min-height:154px}
+#home .hero-copy{margin-top:20px}
+#home .home-statistics{margin-top:0}
+#home .metric-row{min-height:32px;font-size:11px}
+#home .metric-row b{font-size:13px}
+#bottomNav{z-index:90}
+.shell{padding-bottom:calc(132px + env(safe-area-inset-bottom))!important}
+@media(max-width:390px){
+ .appbar{margin-left:-12px;margin-right:-12px;padding-left:14px;padding-right:14px}
+ .deal-card{grid-template-columns:minmax(0,1fr) minmax(92px,auto);gap:7px}
+ .deal-usdt{font-size:13px}
+ .deal-usdt-label{font-size:8px}
+ .screen-heading h1{font-size:18px}
+ #bottomNav button{font-size:7px}
+}
+@media(max-width:350px){
+ .home-mini-stats{gap:7px}
+ .mini-stat{padding:8px}
+ .mini-stat b{font-size:11px}
+ .wallet-actions button{font-size:9px}
+}
