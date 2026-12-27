@@ -67,3 +67,9 @@ html body main.shell section.page.active{display:block!important;visibility:visi
 html body main.shell section.page:not(.active){display:none!important}
 html body main.shell #home.page.active{display:block!important;min-height:300px}
 html body nav#bottomNav{display:grid!important;visibility:visible!important}
+
+/* Overlay visibility lifecycle: closed by default, shown only while .show is applied */
+.modalback{display:none!important}
+.modalback.show{display:flex!important}
+.toast{display:none!important}
+.toast.show{display:block!important}
