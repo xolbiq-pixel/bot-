@@ -292,3 +292,23 @@ button{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .deal-active:after{content:"Система активна";font-size:9px}
 .metric-row span{letter-spacing:0}
 .screen-heading p{font-size:11px;line-height:1.5}
+
+/* Capital amount: keep the numeric value and currency on one intentional baseline. */
+.hero-copy strong{
+  display:flex;
+  align-items:baseline;
+  flex-wrap:nowrap;
+  gap:8px;
+  white-space:nowrap;
+  line-height:1.12;
+  font-size:clamp(27px,7vw,34px);
+}
+.hero-copy strong>span{
+  display:inline;
+  flex:0 0 auto;
+  font-size:.72em;
+  line-height:inherit;
+  font-weight:900;
+  letter-spacing:-.35px;
+  white-space:nowrap;
+}
