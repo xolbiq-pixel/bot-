@@ -154,3 +154,17 @@ button{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #turnoverCard{display:none!important}
 @media(min-width:520px){.shell{padding-left:22px;padding-right:22px}.appbar{margin-left:-22px;margin-right:-22px;padding-left:24px;padding-right:24px}.hero-capital{min-height:174px}.hero-copy strong{font-size:31px}}
 @media(max-width:370px){.shell{padding-left:12px;padding-right:12px}.appbar{margin-left:-12px;margin-right:-12px;padding-left:14px;padding-right:14px}.appbar-caption{font-size:7px;padding:6px 7px}.screen-heading h1{font-size:18px}.mini-stat{padding:8px;gap:6px}.mini-stat b{font-size:12px}.shortcut{min-height:82px}.shortcut b{font-size:10px}#bottomNav{width:calc(100% - 16px)}#bottomNav button{font-size:7px}}
+
+/* Final component details shared by the six reference screens */
+#entryRoot{position:fixed;inset:0;z-index:5000;overflow-y:auto}
+.item{margin:0 0 8px;padding:11px;border:1px solid #19476a;border-radius:11px;background:linear-gradient(145deg,#0b2138,#061323);color:#eaf5ff;font-size:11px}
+.item .row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.item .amount{font-weight:850;color:#8ce0ff}
+.status{display:inline-flex;margin-top:8px;padding:5px 9px;border-radius:18px;background:#0b3d58;color:#7cddff;font-size:9px;font-weight:800}
+.bubble{max-width:88%;padding:10px 12px;border:1px solid #1c557b;border-radius:12px;background:#0a2741;color:#eaf6ff;font-size:11px;line-height:1.45}
+.bubble.mine{align-self:flex-end;background:#07375a}
+.bubble.theirs{align-self:flex-start;background:#0b1c30}
+.bubble b{display:block;margin-bottom:4px;color:#75d8ff;font-size:9px}
+.bubble small{display:block;margin-top:5px;color:#8da8c1;font-size:8px}
+#bottomNav button:active{transform:translateY(1px)}
+@media(max-height:700px){.hero-capital{min-height:132px}.hero-copy{margin-top:11px}.home-shortcuts{margin-bottom:12px}.shortcut{min-height:76px}}
