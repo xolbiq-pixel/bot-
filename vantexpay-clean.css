@@ -455,3 +455,9 @@ button{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
  #deals .deal-quote{text-align:left;padding-left:39px}
  #deals .deal-card-footer{grid-column:1}
 }
+
+/* Disable the legacy pseudo currency icon now that the card has a real icon element */
+.screen-heading>.screen-icon{grid-row:1}
+#deals .screen-heading>.screen-icon{grid-row:1 / span 2}
+#deals .deal-card:before{content:none!important;display:none!important}
+#deals .deal-card>div:first-child{padding:0!important}
