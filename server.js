@@ -178,7 +178,10 @@ app.post("/api/auth/register", async (req,res,next) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length<10 || !name)
       return res.status(400).json({error:"Укажите имя, корректный email и пароль от 10 символов"});
     const passHash=await bcrypt.hash(password,12);
-    const q=await pool.query("INSERT INTO users(email,display_name,password_hash,approval_status) VALUES($1,$2,$3,'pending') RETURNING id,email,display_name,role,approval_status",[email,name,passHash]);
+    const telegramUser=verifyTelegramWebAppData(req.body?.initData,process.env.TELEGRAM_BOT_TOKEN_2||"");
+    const telegramId=telegramUser?String(telegramUser.id):null;
+    const telegramUsername=telegramUser?(cleanText(telegramUser.username,64).replace(/^@/,"").toLowerCase()||null):null;
+    const q=await pool.query("INSERT INTO users(email,display_name,password_hash,approval_status,telegram_id,telegram_username) VALUES($1,$2,$3,'pending',$4,$5) RETURNING id,email,display_name,role,approval_status,telegram_id,telegram_username",[email,name,passHash,telegramId,telegramUsername]);
     notifyTelegramNewUser(q.rows[0]).catch(err=>console.error("Telegram new-user notification failed:",err.message));
     res.status(201).json({user:q.rows[0],pendingApproval:true,message:"Регистрация отправлена администратору. Доступ откроется после одобрения."});
   } catch(e) { if(e.code==="23505") return res.status(409).json({error:"Этот email уже зарегистрирован"}); next(e); }
