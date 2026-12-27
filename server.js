@@ -219,7 +219,7 @@ app.get("/api/orders",auth,async(req,res,next)=>{
   res.json({items:q.rows});
  }catch(e){next(e)}
 });
-app.post("/api/orders/:id/claim",auth,adminAuth,async(req,res,next)=>{
+app.post("/api/orders/:id/claim",auth,mainAdminAuth,async(req,res,next)=>{
  const id=Number(req.params.id),name=cleanText(req.body?.payerName,100),bank=cleanText(req.body?.payerBank,80),details=cleanText(req.body?.payerRequisites,300);
  if(!Number.isSafeInteger(id)||id<=0||!name||!bank||details.length<4)return res.status(400).json({error:"Заполните имя, банк и платёжные реквизиты"});
  const client=await pool.connect();let order;
@@ -272,7 +272,7 @@ app.post("/api/requests",auth,async(req,res,next)=>{
 });
 
 function safeEqual(a,b){const aa=Buffer.from(String(a)),bb=Buffer.from(String(b));return aa.length===bb.length&&crypto.timingSafeEqual(aa,bb)}
-async function adminAuth(req,res,next){if(req.user?.role!=="admin")return res.status(403).json({error:"Доступ только для администратора"});next()}
+async function adminAuth(req,res,next){if(req.user?.role!=="admin")return res.status(403).json({error:"Доступ только для администратора"});next()}\nasync function mainAdminAuth(req,res,next){try{if(req.user?.role!=="admin")return res.status(403).json({error:"Доступ только для главного администратора"});const q=await pool.query("SELECT telegram_id FROM users WHERE id=$1",[req.user.id]);const allowed=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!allowed||String(q.rows[0]?.telegram_id||"")!==allowed)return res.status(403).json({error:"Взять заявку может только главный администратор"});next()}catch(e){next(e)}}
 app.get("/api/admin/config",(_req,res)=>res.json({telegramBotUsername:cleanText(process.env.TELEGRAM_BOT_USERNAME,64).replace(/^@/, "")}));
 function verifyTelegramLogin(data, botToken) {
   if (!data || typeof data !== "object" || typeof data.hash !== "string") return false;
