@@ -166,14 +166,25 @@ async function refreshPublicOrders(){if(!demoOrders.length)demoOrders=createDeal
 async function refreshMyStats(){if(!token)return;try{const x=await api("/api/my/stats");const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v)};put("requestCount",x.total||0);put("homeProcessingCount",x.processing||0);put("homeCompletedCount",x.completed||0);put("homeSuccessRate",(x.successRate||0)+"%")}catch(e){console.warn("stats load:",e.message)}}
 async function takeDemoOrder(id){
  const o=demoOrders.find(x=>x.id===Number(id));if(!o||o.status!=="ожидание")return;
- if(currentUser?.role==="admin"){
-  try{await api("/api/admin/orders/take",{method:"POST",body:JSON.stringify({orderId:o.id})});o.status="в обработке";renderDealBoard();await refreshMyStats();toast("Заявка засчитана в вашу статистику. Баланс не изменён.");}
-  catch(e){toast(e.message)}
+ const button=[...document.querySelectorAll(".deal-take")].find(x=>x.getAttribute("onclick")===`takeDemoOrder(${Number(id)})`);
+ if(button){button.disabled=true;button.textContent="Обновляем…"}
+ try{
+  // Сервер сам проверяет Telegram ID главного администратора. Для всех остальных
+  // запрос отклоняется без изменений, после чего выполняется прежняя проверка баланса.
+  await api("/api/admin/orders/take",{method:"POST",body:JSON.stringify({orderId:o.id})});
+  o.status="в обработке";
+  renderDealBoard();
+  await refreshMyStats();
+  await refreshData();
+  toast("Заявка учтена. Статистика обновлена.");
   return;
+ }catch(e){
+  if(e.status!==403){if(button){button.disabled=false;button.textContent="Взять"}toast(e.message||"Не удалось принять заявку");return}
  }
  const workingBalance=Number(currentUser?.working_balance||0);
- if(workingBalance<=1)return toast("Недостаточно средств");
- if(workingBalance<=300)return toast("Для работы необходимо 300 USDT на рабочем балансе");
+ if(workingBalance<=1){if(button){button.disabled=false;button.textContent="Взять"}return toast("Недостаточно средств")}
+ if(workingBalance<=300){if(button){button.disabled=false;button.textContent="Взять"}return toast("Для работы необходимо 300 USDT на рабочем балансе")}
+ if(button){button.disabled=false;button.textContent="Взять"}
  return toast("Обратитесь в поддержку");
 }
 
