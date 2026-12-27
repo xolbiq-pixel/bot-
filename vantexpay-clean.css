@@ -474,3 +474,23 @@ button{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mini-stat small{font-size:11px}
 .mini-stat b{font-size:clamp(15px,4vw,18px);font-weight:900;letter-spacing:-.25px}
 @media(max-width:390px){.hero-capital{min-height:170px}.hero-copy strong{font-size:clamp(33px,8.5vw,39px)}}
+
+/* Final VANTEXPAY polish: identity, balance typography and profile actions */
+.appbar .appmark{font-style:italic}
+.brand-word>span{display:none!important}
+.hero-copy{gap:10px;margin-top:22px}
+.hero-copy strong{display:flex;align-items:baseline;gap:9px;flex-wrap:nowrap;white-space:nowrap;font-size:clamp(39px,10.5vw,53px);line-height:1.04;letter-spacing:-1.6px}
+.hero-copy strong>span{display:inline;flex:0 1 auto;min-width:0;font-size:1em!important;font-weight:950;letter-spacing:-1.5px;white-space:nowrap}
+.hero-copy strong>em{font-size:.58em;font-style:normal;font-weight:850;letter-spacing:-.3px}
+.hero-copy small{display:none!important}
+.hero-capital{min-height:188px;padding-top:24px;padding-bottom:24px}
+.hero-watermark{content:none}
+#profileLoginButton{display:block;width:100%;min-height:52px;margin:12px 0 0;padding:14px 16px;border:1px solid #218bc3;border-radius:12px;background:linear-gradient(110deg,#0b3152,#0a2139);color:#a9e5ff;text-align:center;font-size:13px;font-weight:850;box-shadow:inset 0 1px #ffffff12,0 6px 18px #0004}
+#profileLoginButton[hidden]{display:none!important}
+#profile .template-panel .secondary-btn{display:block;width:100%;min-height:52px;margin-top:10px;border:1px solid #72502a;border-radius:12px;background:linear-gradient(110deg,#2b2117,#20180f);color:#ffd39a;text-align:center;font-size:13px;font-weight:850}
+#profile .template-panel:has(#profileLoginButton[hidden]) .secondary-btn{margin-top:0}
+#profile .template-panel .panel-title{min-height:36px}
+@media(max-width:390px){
+ .hero-capital{min-height:176px;padding:22px 17px}
+ .hero-copy strong{font-size:clamp(36px,10vw,45px);gap:7px}
+}
