@@ -15,45 +15,45 @@
 <section id="home" class="page active">
   <div class="hero-capital"><div class="hero-copy"><span>Ваш капитал</span><strong><span id="homeWorkingBalance">0,00</span> USDT</strong><small>Рабочий баланс</small></div><div class="hero-watermark">V</div></div>
   <div class="home-mini-stats">
-    <div class="mini-stat"><span class="mini-icon shield">◇</span><div><small>Страховой</small><b id="homeInsuranceKpi">0,00 USDT</b></div></div>
-    <div class="mini-stat"><span class="mini-icon layers">▰</span><div><small>В резерве</small><b id="homeReservedBalance">0,00 USDT</b></div></div>
+    <div class="mini-stat"><span class="mini-icon shield"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8 20 6v5.6c0 5-3.3 8.3-8 10.1-4.7-1.8-8-5.1-8-10.1V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span><div><small>Страховой</small><b id="homeInsuranceKpi">0,00 USDT</b></div></div>
+    <div class="mini-stat"><span class="mini-icon layers"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></span><div><small>В резерве</small><b id="homeReservedBalance">0,00 USDT</b></div></div>
   </div>
   <div class="home-shortcuts">
-    <button class="shortcut" onclick="go('deals')"><span class="shortcut-icon">☷</span><b>Ордера</b></button>
-    <button class="shortcut" onclick="go('balance')"><span class="shortcut-icon">▣</span><b>Кошелёк</b></button>
-    <button class="shortcut" onclick="go('insurance')"><span class="shortcut-icon">◇</span><b>Страховой</b></button>
+    <button class="shortcut" onclick="go('deals')"><span class="shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><b>Ордера</b></button>
+    <button class="shortcut" onclick="go('balance')"><span class="shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18M15 14h3"/></svg></span><b>Кошелёк</b></button>
+    <button class="shortcut" onclick="go('insurance')"><span class="shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8 20 6v5.6c0 5-3.3 8.3-8 10.1-4.7-1.8-8-5.1-8-10.1V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span><b>Страховой</b></button>
   </div>
   <div class="template-panel home-statistics">
-    <div class="panel-title"><span class="panel-icon">▥</span><b>Статистика</b></div>
-    <div class="metric-row"><span>◉　Заявок создано</span><b id="requestCount">0</b></div>
-    <div class="metric-row"><span>◷　В обработке</span><b id="homeProcessingCount">0</b></div>
-    <div class="metric-row"><span>▣　Выполнено</span><b id="homeCompletedCount">0</b></div>
-    <div class="metric-row"><span>♧　Успешность</span><b id="homeSuccessRate">—</b></div>
+    <div class="panel-title"><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V12M10 20V7M16 20V4M22 20V10"/></svg></span><b>Статистика</b></div>
+    <div class="metric-row"><span class="metric-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Заявок создано</span></span><b id="requestCount">0</b></div>
+    <div class="metric-row"><span class="metric-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>В обработке</span></span><b id="homeProcessingCount">0</b></div>
+    <div class="metric-row"><span class="metric-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 4 4L19 6"/></svg><span>Выполнено</span></span><b id="homeCompletedCount">0</b></div>
+    <div class="metric-row"><span class="metric-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V12M10 20V7M16 20V4M22 20V10"/></svg><span>Успешность</span></span><b id="homeSuccessRate">—</b></div>
   </div>
   <div class="section-head"><b>Последние операции</b><button onclick="go('balance')">Вся история →</button></div>
   <div id="homeRecent" class="empty">Операции появятся после входа в аккаунт</div>
 </section>
 <section id="deals" class="page">
-  <div class="screen-heading"><span class="screen-icon">▤</span><div><h1>Ордера</h1><p>Лента предложений и ваши операции.</p></div><span class="deal-active">● Система активна</span></div>
+  <div class="screen-heading"><span class="screen-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><div><h1>Ордера</h1><p>Лента предложений и ваши операции.</p></div><span class="deal-active">● Система активна</span></div>
   <div class="deal-tabs"><button class="selected" onclick="setDealTab('Стакан',this)">Все ордера</button><button onclick="setDealTab('В работе',this)">В работе</button><button onclick="setDealTab('История',this)">Проверка</button></div>
   <div id="dealBoard"></div>
   <div class="deal-balance">Рабочий баланс <b id="dealWorkingBalance">0,00 USDT</b><span>Статус аккаунта <b id="dealMembership">Обычный</b></span></div>
-  <div class="section-head"><b>Ваши заявки</b><button onclick="refreshDemoOrders()">Обновить ↻</button></div>
+  <div class="section-head"><b>Ваши заявки</b><button onclick="refreshDemoOrders()" class="icon-action"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 7v5h-5"/><path d="M19 12a7 7 0 1 1-2-5"/></svg><span>Обновить</span></button></div>
   <div id="dealList" class="empty">Войдите, чтобы увидеть ваши заявки.</div>
   <div class="deal-filters"><button class="selected" onclick="setDealFilter('Все',this)">Все</button><button onclick="setDealFilter('VIP',this)">VIP</button></div>
   <div id="adminQueueCard" class="request" onclick="openDemoOrders()"><div><span class="request-tag">RUB ⇄ USDT</span><b>Свободных предложений: <span id="adminPendingCount">0</span></b><span class="muted">Открыть ленту ордеров ›</span></div></div>
 </section>
 <section id="balance" class="page">
-  <div class="screen-heading"><span class="screen-icon">▣</span><div><h1>Кошелёк</h1><p>Рабочие средства, пополнения и выводы.</p></div></div>
+  <div class="screen-heading"><span class="screen-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18M15 14h3"/></svg></span><div><h1>Кошелёк</h1><p>Рабочие средства, пополнения и выводы.</p></div></div>
   <div class="wallet-hero">
     <div class="coin"><span class="tether">₮</span> USDT / TRC-20</div>
     <strong><span id="workingBalance">0,00</span> USDT</strong>
     <small>Доступно на рабочем счёте</small>
     <span class="wallet-watermark">₮</span>
   </div>
-  <div class="wallet-actions"><button class="primary" onclick="openModal('deposit')">↓　Пополнить счёт</button><button onclick="openModal('withdraw')">↑　Запросить вывод</button></div>
+  <div class="wallet-actions"><button class="primary" onclick="openModal('deposit')"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v16M6 10l6-6 6 6M5 20h14"/></svg><span>Пополнить счёт</span></button><button onclick="openModal('withdraw')"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20V4M6 14l6 6 6-6M5 4h14"/></svg><span>Запросить вывод</span></button></div>
   <div class="template-panel requisites-panel">
-    <div class="panel-title"><span class="panel-icon">▤</span><b>Реквизиты для перевода</b></div>
+    <div class="panel-title"><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7zM14 14h3M14 17h3"/></svg></span><b>Реквизиты для перевода</b></div>
     <div class="requisite-inner"><div class="coin"><span class="tether">₮</span> USDT · TRC-20</div><p>Адрес пополнения и инструкции по сети TRON находятся в отдельном разделе.</p><button class="btn" onclick="go('details')">Открыть реквизиты →</button></div>
   </div>
   <div class="section-head"><b>История операций</b><button onclick="go('deals')">Все заявки →</button></div>
@@ -63,24 +63,24 @@
   <span id="insuranceBalance" hidden>0,00 USDT</span><span id="homeInsuranceBalance" hidden>0,00 USDT</span><span id="turnoverEmpty" hidden></span>
 </section>
 <section id="insurance" class="page">
-  <div class="screen-heading"><span class="screen-icon">◇</span><div><h1>Страховой депозит</h1><p>Отдельный раздел обеспечения аккаунта.</p></div></div>
+  <div class="screen-heading"><span class="screen-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8 20 6v5.6c0 5-3.3 8.3-8 10.1-4.7-1.8-8-5.1-8-10.1V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span><div><h1>Страховой депозит</h1><p>Отдельный раздел обеспечения аккаунта.</p></div></div>
   <div class="insurance-hero">
-    <div class="coin">◈　Обеспечение счёта</div>
+    <div class="coin"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8 20 6v5.6c0 5-3.3 8.3-8 10.1-4.7-1.8-8-5.1-8-10.1V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg><span>Обеспечение счёта</span></div>
     <strong><span id="insurancePageBalance">0,00</span> USDT</strong>
     <small>USDT · TRC-20 · Страховой баланс</small>
-    <span class="insurance-watermark">◇</span>
+    <span class="insurance-watermark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8 20 6v5.6c0 5-3.3 8.3-8 10.1-4.7-1.8-8-5.1-8-10.1V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span>
   </div>
   <div class="home-mini-stats">
     <div class="mini-stat"><div><small>Статус аккаунта</small><b id="insuranceMembership">Обычный</b></div></div>
     <div class="mini-stat"><div><small>VIP-порог</small><b>1 500 USDT</b></div></div>
   </div>
-  <div class="template-panel info-panel"><span class="panel-icon">▣</span><div><b>Минимальный страховой депозит</b><p>Для работы с обычными ордерами требуется не менее 250 USDT. Для доступа к VIP-ордерам — не менее 500 USDT.</p></div></div>
-  <div class="template-panel info-panel"><span class="panel-icon">▣</span><div><b>Как работает депозит</b><p>Средства учитываются отдельно от рабочего баланса. Зачисление отражается после проверки администратором.</p></div></div>
+  <div class="template-panel info-panel"><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8 20 6v5.6c0 5-3.3 8.3-8 10.1-4.7-1.8-8-5.1-8-10.1V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span><div><b>Минимальный страховой депозит</b><p>Для работы с обычными ордерами требуется не менее 250 USDT. Для доступа к VIP-ордерам — не менее 500 USDT.</p></div></div>
+  <div class="template-panel info-panel"><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8 20 6v5.6c0 5-3.3 8.3-8 10.1-4.7-1.8-8-5.1-8-10.1V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span><div><b>Как работает депозит</b><p>Средства учитываются отдельно от рабочего баланса. Зачисление отражается после проверки администратором.</p></div></div>
   <div class="wallet-actions"><button class="primary" onclick="openModal('deposit');const p=document.getElementById('depositPurpose');if(p)p.value='insurance'">Пополнить депозит</button><button onclick="go('balance')">Кошелёк</button></div>
   <div class="section-head"><b>История пополнений</b><button onclick="go('deals')">Все заявки →</button></div><div id="insuranceHistory" class="empty">Заявок по депозиту пока нет</div>
 </section>
 <section id="profile" class="page">
-  <div class="screen-heading"><span class="screen-icon">♙</span><div><h1>Мой профиль</h1><p>Личные данные, статус аккаунта и управление доступом.</p></div></div>
+  <div class="screen-heading"><span class="screen-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c.7-4.2 3.4-6.3 8-6.3s7.3 2.1 8 6.3"/></svg></span><div><h1>Мой профиль</h1><p>Личные данные, статус аккаунта и управление доступом.</p></div></div>
   <div class="profile template-panel"><div class="avatar" id="avatar">V</div><div class="info"><b id="profileName">Личный кабинет</b><span id="profileVipIcon" class="vip-client-icon" style="display:none" title="VIP-клиент" aria-label="VIP-клиент">👑 VIP</span><div class="muted" id="profileMeta">Аккаунт не подключён</div></div><span class="pill" id="membershipBadge">● Обычный</span></div>
   <div class="template-panel"><div class="panel-title"><b>Статус аккаунта</b><span class="pill" id="profileStatus">Обычный</span></div><p>Ваш уровень доступа отображается здесь и обновляется по данным аккаунта.</p></div>
   <div class="template-panel"><div class="panel-title"><b>Личные данные</b></div><small>EMAIL</small><div id="profileEmail" class="profile-email">Не указан</div><p>Электронная почта используется для входа в аккаунт и связи с сервисом.</p></div>
@@ -88,7 +88,7 @@
   <div class="notice">Если заметили незнакомую активность, обратитесь в поддержку.</div>
 </section>
 <section id="details" class="page">
-  <div class="screen-heading"><span class="screen-icon">▣</span><div><h1>Реквизиты для перевода</h1><p>Адрес пополнения и инструкция для сети TRON.</p></div></div>
+  <div class="screen-heading"><span class="screen-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18M15 14h3"/></svg></span><div><h1>Реквизиты для перевода</h1><p>Адрес пополнения и инструкция для сети TRON.</p></div></div>
   <div class="template-panel">
     <div class="coin"><span class="tether">₮</span> USDT · TRC-20</div>
     <p>Отправляйте USDT только через сеть TRON (TRC-20). Перевод через другую сеть может привести к потере средств.</p>
@@ -97,7 +97,7 @@
   </div>
 </section>
 <section id="support" class="page">
-  <div class="screen-heading"><span class="screen-icon">♧</span><div><h1>Поддержка</h1><p>Связь с командой поддержки.</p></div></div>
+  <div class="screen-heading"><span class="screen-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="12" width="4" height="7" rx="2"/><rect x="17" y="12" width="4" height="7" rx="2"/><path d="M19 19c-.8 2-2.5 3-5 3"/></svg></span><div><h1>Поддержка</h1><p>Связь с командой поддержки.</p></div></div>
   <div class="template-panel"><div class="panel-title"><b>Сообщения</b><span class="pill">Онлайн-запрос</span></div><p>Опишите вопрос — сообщение сохранится в вашем обращении.</p><div id="chat" class="chat"><div class="empty">Войдите, чтобы начать обращение в поддержку.</div></div><div class="field"><textarea id="message" maxlength="2000" placeholder="Напишите сообщение..."></textarea></div><button class="btn primary" onclick="sendMessage()">Отправить сообщение</button><div class="notice">Ответ администратора появится в этом чате.</div></div>
 </section>
 <nav id="bottomNav" class="bottom">
