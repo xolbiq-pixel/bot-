@@ -73,3 +73,17 @@ html body nav#bottomNav{display:grid!important;visibility:visible!important}
 .modalback.show{display:flex!important}
 .toast{display:none!important}
 .toast.show{display:block!important}
+
+/* --- Mobile layout corrections: turnover chart and modal/keyboard layering --- */
+.turnover-card{overflow:hidden}
+.turnover-chart{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:clamp(7px,2.2vw,14px);min-height:174px;padding:12px 2px 0}
+.turnover-bar-wrap{display:flex!important;min-width:0;height:150px!important;flex-direction:column!important;align-items:center!important;justify-content:flex-end!important;gap:6px;padding:0 2px}
+.turnover-bar-value{display:block;width:100%;min-height:14px;color:#a9bdd7;font-size:clamp(8px,2.3vw,10px);line-height:1.2;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.turnover-bar{display:block;flex:0 0 auto;width:min(22px,42%)!important;max-height:104px;min-height:4px;margin:0 auto;border-radius:7px 7px 0 0}
+.turnover-bar-wrap>span{display:block;min-height:15px;color:#dcecff;font-size:clamp(9px,2.6vw,11px);font-weight:750;line-height:1.2;text-align:center;white-space:nowrap}
+.turnover-foot{margin-top:8px}
+.modalback{z-index:10000!important;align-items:center!important;padding:12px 12px max(12px,env(safe-area-inset-bottom))!important}
+.modalback.show{display:flex!important}
+.modal{width:min(100%,500px)!important;max-height:82dvh!important;max-height:min(82dvh,720px)!important;overflow-y:auto!important;overscroll-behavior:contain;padding:18px 16px calc(18px + env(safe-area-inset-bottom))!important;margin:auto!important;-webkit-overflow-scrolling:touch}
+#bottomNav{z-index:40!important}
+@media(max-width:390px){.turnover-chart{min-height:160px;padding-top:8px}.turnover-bar-wrap{height:136px!important}.turnover-bar{max-height:90px}.turnover-card{padding:13px}.modal{max-height:78dvh!important}}
