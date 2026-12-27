@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080a10"><title>VANTEXPAY — Личный кабинет</title>
 <meta name="description" content="VANTEXPAY — личный кабинет, ордера и управление балансом.">
-<link rel="stylesheet" href="./vantexpay-clean.css?v=6"><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="./vantexpay-clean.css?v=7"><script src="https://telegram.org/js/telegram-web-app.js"></script>
   
 </head>
 <body><div id="blockedScreen" aria-hidden="true"></div><div id="entryRoot"><div class="entry-gate"><div class="entry-card"><div class="entry-brand"><span class="appmark">V</span><span>VANTEX<span>PAY</span></span></div><div class="entry-title">Добро пожаловать</div><p class="muted">Создайте аккаунт или войдите, чтобы открыть личный кабинет.</p><div class="tabs"><button id="entryLoginTab" onclick="renderEntry('login')">Войти</button><button id="entryRegisterTab" class="on" onclick="renderEntry('register')">Регистрация</button></div><div id="entryFields"></div><div id="entryError" class="entry-error"></div><div class="entry-foot">Защищённый доступ к вашему личному кабинету</div></div></div></div><main class="shell">
@@ -13,7 +13,7 @@
   <div class="appbar-caption">SECURE FINANCE</div>
 </header>
 <section id="home" class="page active">
-  <div class="screen-heading home-brand-heading"><span class="screen-icon home-brand-mark">V</span><div><h1>VANTEXPAY</h1></div><span class="secure-tag">SECURE FINANCE</span></div>
+  
   <div class="hero-capital"><div class="hero-copy"><span>Ваш капитал</span><strong><span id="homeWorkingBalance">0,00</span> USDT</strong><small>Рабочий баланс</small></div><div class="hero-watermark">V</div></div>
   <div class="home-mini-stats">
     <div class="mini-stat"><span class="mini-icon shield">◇</span><div><small>Страховой</small><b id="homeInsuranceKpi">0,00 USDT</b></div></div>
@@ -35,7 +35,7 @@
   <div id="homeRecent" class="empty">Операции появятся после входа в аккаунт</div>
 </section>
 <section id="deals" class="page">
-  <div class="screen-heading"><span class="screen-icon">▤</span><div><h1>Ордера</h1><p>Лента предложений и ваши операции.</p></div><span class="deal-active">● Система активна</span></div>
+  <div class="screen-heading"><span class="screen-icon"><svg viewBox="0 0 32 32"><rect x="5" y="4" width="22" height="24" rx="3"/><path d="M11 11h10M11 16h10M11 21h6"/></svg></span><div><h1>Ордера</h1><p>Лента предложений и ваши операции.</p></div><span class="deal-active">● Система активна</span></div>
   <div class="deal-tabs"><button class="selected" onclick="setDealTab('Стакан',this)">Все ордера</button><button onclick="setDealTab('В работе',this)">В работе</button><button onclick="setDealTab('История',this)">Проверка</button></div>
   <div id="dealBoard"></div>
   <div class="deal-balance">Рабочий баланс <b id="dealWorkingBalance">0,00 USDT</b><span>Статус аккаунта <b id="dealMembership">Обычный</b></span></div>
@@ -45,7 +45,7 @@
   <div id="adminQueueCard" class="request" onclick="openDemoOrders()"><div><span class="request-tag">RUB ⇄ USDT</span><b>Свободных предложений: <span id="adminPendingCount">0</span></b><span class="muted">Открыть ленту ордеров ›</span></div></div>
 </section>
 <section id="balance" class="page">
-  <div class="screen-heading"><span class="screen-icon">▣</span><div><h1>Кошелёк</h1><p>Рабочие средства, пополнения и выводы.</p></div></div>
+  <div class="screen-heading"><span class="screen-icon"><svg viewBox="0 0 32 32"><rect x="3" y="7" width="26" height="18" rx="4"/><path d="M4 13h24M9 20h7"/></svg></span><div><h1>Кошелёк</h1><p>Рабочие средства, пополнения и выводы.</p></div></div>
   <div class="wallet-hero">
     <div class="coin"><span class="tether">₮</span> USDT / TRC-20</div>
     <strong><span id="workingBalance">0,00</span> USDT</strong>
@@ -64,7 +64,7 @@
   <span id="insuranceBalance" hidden>0,00 USDT</span><span id="homeInsuranceBalance" hidden>0,00 USDT</span><span id="turnoverEmpty" hidden></span>
 </section>
 <section id="insurance" class="page">
-  <div class="screen-heading"><span class="screen-icon">◇</span><div><h1>Страховой депозит</h1><p>Отдельный раздел обеспечения аккаунта.</p></div></div>
+  <div class="screen-heading"><span class="screen-icon"><svg viewBox="0 0 32 32"><path d="M16 3 27 7v8c0 7-5 11-11 14C10 26 5 22 5 15V7z"/><path d="m11 16 3 3 7-8"/></svg></span><div><h1>Страховой депозит</h1><p>Отдельный раздел обеспечения аккаунта.</p></div></div>
   <div class="insurance-hero">
     <div class="coin">◈　Обеспечение счёта</div>
     <strong><span id="insurancePageBalance">0,00</span> USDT</strong>
@@ -81,7 +81,7 @@
   <div class="section-head"><b>История пополнений</b><button onclick="go('deals')">Все заявки →</button></div><div id="insuranceHistory" class="empty">Заявок по депозиту пока нет</div>
 </section>
 <section id="profile" class="page">
-  <div class="screen-heading"><span class="screen-icon">♙</span><div><h1>Мой профиль</h1><p>Личные данные, статус аккаунта и управление доступом.</p></div></div>
+  <div class="screen-heading"><span class="screen-icon"><svg viewBox="0 0 32 32"><circle cx="16" cy="10" r="6"/><path d="M4 29c1-7 5-10 12-10s11 3 12 10"/></svg></span><div><h1>Мой профиль</h1><p>Личные данные, статус аккаунта и управление доступом.</p></div></div>
   <div class="profile template-panel"><div class="avatar" id="avatar">V</div><div class="info"><b id="profileName">Личный кабинет</b><span id="profileVipIcon" class="vip-client-icon" style="display:none" title="VIP-клиент" aria-label="VIP-клиент">👑 VIP</span><div class="muted" id="profileMeta">Аккаунт не подключён</div></div><span class="pill" id="membershipBadge">● Обычный</span></div>
   <div class="template-panel"><div class="panel-title"><b>Статус аккаунта</b><span class="pill" id="profileStatus">Обычный</span></div><p>Ваш уровень доступа отображается здесь и обновляется по данным аккаунта.</p></div>
   <div class="template-panel"><div class="panel-title"><b>Личные данные</b></div><small>EMAIL</small><div id="profileEmail" class="profile-email">Не указан</div><p>Электронная почта используется для входа в аккаунт и связи с сервисом.</p></div>
@@ -89,7 +89,7 @@
   <div class="notice">Если заметили незнакомую активность, обратитесь в поддержку.</div>
 </section>
 <section id="details" class="page">
-  <div class="screen-heading"><span class="screen-icon">▣</span><div><h1>Реквизиты для перевода</h1><p>Адрес пополнения и инструкция для сети TRON.</p></div></div>
+  <div class="screen-heading"><span class="screen-icon"><svg viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="22" rx="3"/><path d="M10 12h12M10 17h12M10 22h7"/></svg></span><div><h1>Реквизиты для перевода</h1><p>Адрес пополнения и инструкция для сети TRON.</p></div></div>
   <div class="template-panel">
     <div class="coin"><span class="tether">₮</span> USDT · TRC-20</div>
     <p>Отправляйте USDT только через сеть TRON (TRC-20). Перевод через другую сеть может привести к потере средств.</p>
@@ -98,7 +98,7 @@
   </div>
 </section>
 <section id="support" class="page">
-  <div class="screen-heading"><span class="screen-icon">♧</span><div><h1>Поддержка</h1><p>Связь с командой поддержки.</p></div></div>
+  <div class="screen-heading"><span class="screen-icon"><svg viewBox="0 0 32 32"><path d="M5 18v-3a11 11 0 0 1 22 0v3"/><rect x="3" y="16" width="6" height="10" rx="3"/><rect x="23" y="16" width="6" height="10" rx="3"/><path d="M25 26c-2 3-5 3-8 3"/></svg></span><div><h1>Поддержка</h1><p>Связь с командой поддержки.</p></div></div>
   <div class="template-panel"><div class="panel-title"><b>Сообщения</b><span class="pill">Онлайн-запрос</span></div><p>Опишите вопрос — сообщение сохранится в вашем обращении.</p><div id="chat" class="chat"><div class="empty">Войдите, чтобы начать обращение в поддержку.</div></div><div class="field"><textarea id="message" maxlength="2000" placeholder="Напишите сообщение..."></textarea></div><button class="btn primary" onclick="sendMessage()">Отправить сообщение</button><div class="notice">Ответ администратора появится в этом чате.</div></div>
 </section>
 <nav id="bottomNav" class="bottom">
