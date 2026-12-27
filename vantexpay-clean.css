@@ -151,7 +151,7 @@ button{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .modal .btn{width:100%;margin-top:10px}
 .toast{display:none;position:fixed;z-index:12000;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 32px);padding:11px 15px;border:1px solid #2877a8;border-radius:12px;background:#0a2741;color:#e8f8ff;font-size:11px;box-shadow:0 8px 28px #0009}
 .toast.show{display:block}
-#turnoverCard{display:none!important}
+#turnoverCard{display:block!important}
 @media(min-width:520px){.shell{padding-left:22px;padding-right:22px}.appbar{margin-left:-22px;margin-right:-22px;padding-left:24px;padding-right:24px}.hero-capital{min-height:174px}.hero-copy strong{font-size:31px}}
 @media(max-width:370px){.shell{padding-left:12px;padding-right:12px}.appbar{margin-left:-12px;margin-right:-12px;padding-left:14px;padding-right:14px}.appbar-caption{font-size:7px;padding:6px 7px}.screen-heading h1{font-size:18px}.mini-stat{padding:8px;gap:6px}.mini-stat b{font-size:12px}.shortcut{min-height:82px}.shortcut b{font-size:10px}#bottomNav{width:calc(100% - 16px)}#bottomNav button{font-size:7px}}
 
@@ -181,3 +181,86 @@ button{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .home-statistics{margin-bottom:20px}
 #homeRecent{margin-bottom:10px}
 @media(max-width:390px){.shell{padding-bottom:calc(198px + env(safe-area-inset-bottom))!important}.home-brand-heading h1{font-size:20px}}
+
+/* SOLANKS PAY — final six-screen reference alignment */
+.appbar{height:64px;justify-content:flex-start!important}
+.appbar-caption{display:none!important}
+.appbrand .appmark{width:37px;height:37px}
+.brand-word{font-size:17px;letter-spacing:.2px}
+.page{padding-bottom:26px}
+.screen-heading{min-height:54px;margin:7px 0 17px;gap:12px}
+.screen-heading h1{font-size:20px;letter-spacing:-.35px}
+.screen-heading p{font-size:10px;line-height:1.45}
+.screen-icon{flex-basis:34px;width:34px;height:34px;color:#42d7ff}
+.hero-capital{min-height:164px;padding:22px 18px;border-radius:18px}
+.hero-copy{margin-top:22px;gap:7px}
+.hero-copy>span{font-size:13px}
+.hero-copy strong{font-size:29px;letter-spacing:-.7px}
+.hero-copy small{font-size:11px}
+.home-mini-stats{gap:10px;margin:12px 0 17px}
+.mini-stat{min-height:68px;padding:10px 11px;border-radius:14px}
+.mini-stat small{font-size:10px}
+.mini-stat b{font-size:14px}
+.home-shortcuts{gap:9px;margin:0 0 17px}
+.shortcut{min-height:98px;border-radius:15px;gap:9px}
+.shortcut-icon{width:42px;height:42px;border-radius:11px;font-size:26px}
+.shortcut b{font-size:12px}
+.home-statistics{padding:13px 14px 9px;border-radius:15px}
+.panel-title{min-height:32px;padding-bottom:9px}
+.panel-title>b{font-size:16px}
+.metric-row{min-height:34px;font-size:11px}
+.metric-row b{font-size:13px}
+.section-head{margin:19px 0 10px}
+.section-head>b{font-size:15px}
+.section-head button{font-size:11px}
+.empty{min-height:66px;font-size:12px}
+.deal-tabs{margin:4px 0 14px;padding:5px}
+.deal-tabs button{min-height:39px;font-size:11px}
+.deal-card{grid-template-columns:minmax(0,1fr) auto;gap:9px 10px;margin-bottom:11px;padding:14px;border-radius:15px}
+.deal-rub{font-size:19px}
+.deal-method{font-size:10px}
+.deal-usdt-label{font-size:9px}
+.deal-usdt{font-size:16px}
+.deal-card-footer{padding-top:9px}
+.deal-state{font-size:10px}
+.wallet-hero,.insurance-hero{min-height:154px;padding:18px;border-radius:17px}
+.wallet-hero>strong,.insurance-hero>strong{font-size:30px}
+.wallet-actions{gap:9px;margin:14px 0 18px}
+.wallet-actions button,.btn{min-height:46px;font-size:11px}
+.requisites-panel{padding:14px;border-radius:15px}
+.requisite-inner{padding:13px;border-radius:12px}
+.requisite-inner p{font-size:11px;line-height:1.55}
+.insurance-hero{min-height:151px}
+.info-panel{min-height:84px;padding:14px;border-radius:14px}
+.info-panel b{font-size:12px}
+.info-panel p{font-size:11px;line-height:1.5}
+.profile{min-height:76px;padding:14px}
+.avatar{width:46px;height:46px;flex-basis:46px}
+.profile .info b{font-size:14px}
+.template-panel{padding:14px;border-radius:14px;margin-bottom:12px}
+.template-panel>p{font-size:11px;line-height:1.55}
+.addressbox{padding:14px;border-radius:13px}
+.address{font-size:13px}
+.chat{min-height:210px;padding:12px}
+.bubble{font-size:12px}
+.field label{font-size:11px}
+.field input,.field textarea,.field select{min-height:46px;font-size:14px}
+#bottomNav{padding:7px 6px;border-radius:18px}
+#bottomNav button{min-height:62px;font-size:9px;gap:4px}
+#bottomNav button i{width:33px;height:31px}
+#bottomNav button svg{width:25px;height:25px}
+.shell{padding-bottom:calc(180px + env(safe-area-inset-bottom))!important}
+.turnover-panel{display:block!important;margin-top:18px;padding:14px;border-radius:15px}
+.turnover-panel>span{display:block}
+#turnoverTitle{color:#55cfff;font-size:10px;font-weight:850;letter-spacing:1.5px;text-transform:uppercase}
+#turnoverValue{margin:8px 0 14px;color:#f5f9ff;font-size:26px;font-weight:900}
+.turnover-chart{width:100%;margin-top:8px;overflow:hidden}
+.turnover-svg{display:block;width:100%;height:160px;overflow:visible}
+.turnover-grid{stroke:#25435d;stroke-width:1;stroke-dasharray:3 5}
+.turnover-area{fill:url(#turnoverFill)}
+.turnover-line{fill:none;stroke:url(#turnoverLine);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px #1bbcff)}
+.turnover-point{fill:#071b30;stroke:#6adfff;stroke-width:2.5}
+.turnover-point-label{fill:#b8d5ee;font-size:9px;font-weight:700}
+.turnover-xlabels{display:grid;grid-template-columns:repeat(3,1fr);margin-top:3px;color:#a8bed5;text-align:center;font-size:10px;font-weight:800}
+.turnover-xlabels .selected{color:#58d4ff}
+@media(max-width:390px){.hero-copy strong{font-size:26px}.mini-stat{gap:7px;padding:9px}.mini-stat b{font-size:12px}.shortcut{min-height:90px}#bottomNav button{font-size:8px}.shell{padding-bottom:calc(188px + env(safe-area-inset-bottom))!important}}
