@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080a10"><title>SOLANKS PAY — Личный кабинет</title>
 <meta name="description" content="SOLANKS PAY — личный кабинет, ордера и управление балансом.">
-<link rel="stylesheet" href="./vantexpay-clean.css?v=9"><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="./vantexpay-clean.css?v=10"><script src="https://telegram.org/js/telegram-web-app.js"></script>
   
 </head>
 <body><div id="blockedScreen" aria-hidden="true"></div><div id="entryRoot"><div class="entry-gate"><div class="entry-card"><div class="entry-brand"><span class="appmark">S</span><span>SOLANKS <span>PAY</span></span></div><div class="entry-title">Добро пожаловать</div><p class="muted">Создайте аккаунт или войдите, чтобы открыть личный кабинет.</p><div class="tabs"><button id="entryLoginTab" onclick="renderEntry('login')">Войти</button><button id="entryRegisterTab" class="on" onclick="renderEntry('register')">Регистрация</button></div><div id="entryFields"></div><div id="entryError" class="entry-error"></div><div class="entry-foot">Защищённый доступ к вашему личному кабинету</div></div></div></div><main class="shell">
@@ -34,7 +34,7 @@
   <div id="homeRecent" class="empty">Операции появятся после входа в аккаунт</div>
 </section>
 <section id="deals" class="page">
-  <div class="screen-heading"><span class="screen-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><div><h1>Ордера</h1><p>Лента предложений и ваши операции.</p></div><span class="deal-active">● Система активна</span></div>
+  <div class="screen-heading"><span class="screen-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><div><h1>Ордера</h1><p>Лента предложений и ваши операции.</p></div><span class="deal-active">Система активна</span></div>
   <div class="deal-tabs"><button class="selected" onclick="setDealTab('Стакан',this)">Все ордера</button><button onclick="setDealTab('В работе',this)">В работе</button><button onclick="setDealTab('История',this)">Проверка</button></div>
   <div id="dealBoard"></div>
   <div class="deal-balance">Рабочий баланс <b id="dealWorkingBalance">0,00 USDT</b><span>Статус аккаунта <b id="dealMembership">Обычный</b></span></div>
@@ -157,7 +157,7 @@ function renderDealBoard(){
  const el=document.getElementById("dealBoard");if(!el)return;
  const isVip=!!currentUser?.is_vip||Number(currentUser?.insurance_balance||0)>=1500;
  const visible=demoOrders.filter(o=>(isVip||!o.vip)&&(dealFilter!=="VIP"||o.vip)&&(dealTab!=="В работе"||o.status==="в обработке")&&(dealTab!=="История"||o.status==="проверка реквизитов"));
- el.innerHTML=visible.map(o=>'<article class="deal-card"><div><div class="deal-rub">'+o.amount.toLocaleString("ru-RU")+' ₽'+(o.vip?'<span class="deal-vip">VIP</span>':'')+'</div><div class="deal-method">'+o.method+' · MP-'+o.id+' · '+o.status+'</div></div><div><div class="deal-usdt-label">Отдадите · курс 104.00</div><div class="deal-usdt">'+(o.amount/104).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT</div></div><div class="deal-card-footer">'+(o.status==="ожидание"?'<button class="deal-take" onclick="takeDemoOrder('+o.id+')">Взять</button>':'<span class="deal-state">● '+(o.status==="в обработке"?"В обработке":"Проверка")+'</span>')+'</div></article>').join("")||'<div class="empty">Заявок в этом разделе пока нет</div>';
+ el.innerHTML=visible.map(o=>'<article class="deal-card"><div class="deal-main"><span class="deal-currency-icon" aria-hidden="true">₽</span><div class="deal-copy"><div class="deal-rub">'+o.amount.toLocaleString("ru-RU")+' ₽'+(o.vip?'<span class="deal-vip">VIP</span>':'')+'</div><div class="deal-method">'+o.method+' · MP-'+o.id+' · '+o.status+'</div></div></div><div class="deal-quote"><div class="deal-usdt-label">Отдадите · курс 104.00</div><div class="deal-usdt">'+(o.amount/104).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT</div></div><div class="deal-card-footer">'+(o.status==="ожидание"?'<button class="deal-take" onclick="takeDemoOrder('+o.id+')">Взять</button>':'<span class="deal-state">● '+(o.status==="в обработке"?"В обработке":"Проверка")+'</span>')+'</div></article>').join("")||'<div class="empty">Заявок в этом разделе пока нет</div>';
  const bal=document.getElementById("dealWorkingBalance");if(bal)bal.textContent=Number(currentUser?.working_balance||0).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" USDT";
  const count=document.getElementById("adminPendingCount");if(count)count.textContent=demoOrders.filter(o=>o.status==="ожидание").length;
 }
