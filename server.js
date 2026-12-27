@@ -200,7 +200,7 @@ app.post("/api/auth/login", async (req,res,next) => {
   } catch(e) { next(e); }
 });
 app.post("/api/auth/logout",auth,async(req,res,next)=>{try{await pool.query("DELETE FROM sessions WHERE token_hash=$1",[req.tokenHash]);res.json({ok:true})}catch(e){next(e)}});
-app.get("/api/me",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,email,display_name,role,working_balance,insurance_balance,reserved_balance,(insurance_balance >= 1500) AS is_vip FROM users WHERE id=$1",[req.user.id]);res.json({user:q.rows[0]})}catch(e){next(e)}});
+app.get("/api/me",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,email,display_name,role,working_balance,insurance_balance,reserved_balance,(insurance_balance >= 500) AS is_vip FROM users WHERE id=$1",[req.user.id]);res.json({user:q.rows[0]})}catch(e){next(e)}});
 app.get("/api/requisites",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,holder,bank,number_masked,created_at FROM requisites WHERE user_id=$1 ORDER BY id DESC",[req.user.id]);res.json({items:q.rows})}catch(e){next(e)}});
 app.post("/api/requisites",auth,async(req,res,next)=>{
   try{
@@ -219,7 +219,7 @@ app.get("/api/orders",auth,async(req,res,next)=>{
   res.json({items:q.rows});
  }catch(e){next(e)}
 });
-app.post("/api/orders/:id/claim",auth,async(req,res,next)=>{
+app.post("/api/orders/:id/claim",auth,adminAuth,async(req,res,next)=>{
  const id=Number(req.params.id),name=cleanText(req.body?.payerName,100),bank=cleanText(req.body?.payerBank,80),details=cleanText(req.body?.payerRequisites,300);
  if(!Number.isSafeInteger(id)||id<=0||!name||!bank||details.length<4)return res.status(400).json({error:"Заполните имя, банк и платёжные реквизиты"});
  const client=await pool.connect();let order;
@@ -242,6 +242,7 @@ app.post("/api/orders/:id/claim",auth,async(req,res,next)=>{
  if(adminId){telegramCall("sendMessage",{chat_id:adminId,text:"🧾 Новый ордер принят\nОрдер #"+order.id+"\nПользователь: "+req.user.display_name+" · UID "+req.user.id+"\nСумма: "+order.amount_rub+" ₽\nКурс: "+order.rate+"\nК зачислению: "+order.usdt_amount+" USDT\nСпособ: "+order.method+"\nИмя: "+name+"\nБанк: "+bank+"\nРеквизиты: "+details+"\n\nПосле проверки оплаты: /orderdone "+order.id}).catch(e=>console.error("Order notification failed:",e.message))}
  res.status(201).json({item:order,message:"Ордер принят. У вас есть 15 минут на оплату."});
 });
+app.get("/api/my/stats",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE status='claimed')::int AS processing,COUNT(*) FILTER(WHERE status='completed')::int AS completed FROM public_orders WHERE claimed_by=$1",[req.user.id]);const x=q.rows[0];res.json({total:x.total,processing:x.processing,completed:x.completed,successRate:x.total?Math.round(x.completed/x.total*100):0})}catch(e){next(e)}});
 app.get("/api/requests",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,kind,purpose,amount,network,wallet_address,txid,status,admin_note,reviewed_at,created_at FROM demo_requests WHERE user_id=$1 ORDER BY id DESC",[req.user.id]);res.json({items:q.rows})}catch(e){next(e)}});
 app.post("/api/requests",auth,async(req,res,next)=>{
   const kind=req.body.kind,amount=Number(req.body.amount),network=cleanText(req.body.network,24),address=cleanText(req.body.walletAddress,160),purpose=req.body.purpose==="insurance"?"insurance":"working",txid=cleanText(req.body.txid,100);
@@ -478,7 +479,7 @@ app.post("/api/admin/support/:userId",auth,adminAuth,async(req,res,next)=>{
   }catch(e){next(e)}
 });
 app.get("/api/me",auth,async(req,res,next)=>{
-  try{const q=await pool.query("SELECT id,email,display_name,role,working_balance,insurance_balance,reserved_balance,(insurance_balance >= 1500) AS is_vip FROM users WHERE id=$1",[req.user.id]);res.json({user:q.rows[0]})}catch(e){next(e)}
+  try{const q=await pool.query("SELECT id,email,display_name,role,working_balance,insurance_balance,reserved_balance,(insurance_balance >= 500) AS is_vip FROM users WHERE id=$1",[req.user.id]);res.json({user:q.rows[0]})}catch(e){next(e)}
 });
 app.get("/api/support/messages",auth,async(req,res,next)=>{
   try{
