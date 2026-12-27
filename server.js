@@ -536,7 +536,7 @@ async function notifyTelegramNewUser(user){
 async function notifyTelegramLinkedUser(user){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;
  const handle=user.telegram_username?"@"+user.telegram_username:"не задан (публичного username нет)";
- await telegramCall("sendMessage",{chat_id:adminId,text:"🔗 Telegram привязан к аккаунту VANTEXPAY\n\nUID: "+user.id+"\nИмя: "+(user.display_name||"Без имени")+"\nEmail: "+(user.email||"не указан")+"\nTelegram: "+handle+"\nTelegram ID: "+(user.telegram_id||"—")});
+ await telegramCall("sendMessage",{chat_id:adminId,text:"🔗 Telegram привязан к аккаунту VANTEXPAY\n\nUID: "+user.id+"\nИмя: "+(user.display_name||"Без имени")+"\nEmail: "+(user.email||"не указан")+"\nTelegram: "+handle+"\nTelegram ID: "+(user.telegram_id||"—"),reply_markup:{inline_keyboard:[[{text:"👤 Открыть карточку пользователя",callback_data:"vtx_admin_user_"+user.id}]]}});
 }
 async function notifyTelegramSupportMessage(item,user){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"").trim();
