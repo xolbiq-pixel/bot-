@@ -355,7 +355,7 @@ function verifyTelegramWebAppData(initData, botToken) {
 app.post("/api/admin/webapp-login",async(req,res,next)=>{
  try{
   const botToken=process.env.TELEGRAM_BOT_TOKEN_2||"";
-  const allowed=[process.env.ADMIN_TELEGRAM_ID_2,process.env.ADMIN_TELEGRAM_ID].map(x=>String(x||"").trim()).filter(x=>/^\\d+$/.test(x));
+  const allowed=[process.env.ADMIN_TELEGRAM_ID_2,process.env.ADMIN_TELEGRAM_ID].map(x=>String(x||"").trim()).filter(x=>/^\d+$/.test(x));
   const tg=verifyTelegramWebAppData(req.body?.initData,botToken);
   if(!tg)return res.status(401).json({error:"Не удалось подтвердить Telegram. Откройте SOLANKS PAY через официального бота."});
   const telegramId=String(tg.id);
