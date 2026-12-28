@@ -621,3 +621,20 @@ button{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .entry-fields,#entryFields{margin-top:14px}
 .entry-foot{margin-top:24px;padding-top:17px;border-top:1px solid #ffffff12;color:#8daac5;font-size:11px;line-height:1.5;text-align:center}
 @media(max-width:390px){.entry-gate{padding-inline:14px}.entry-card{padding:25px 19px 21px;border-radius:23px}.entry-brand{font-size:21px}.entry-title{margin-top:26px}}
+
+/* SOLANKS PAY — subtle motion and luminous depth across the app */
+@keyframes solanksGlow{0%,100%{opacity:.55;transform:translate3d(-2%,0,0) scale(.98)}50%{opacity:.9;transform:translate3d(2%,-1%,0) scale(1.03)}}
+@keyframes solanksShimmer{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes solanksRise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.shell:before{content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 12%,#087ac52b,transparent 42%),radial-gradient(ellipse at 90% 78%,#004d9a1a,transparent 38%);animation:solanksGlow 11s ease-in-out infinite}
+.page.active{animation:solanksRise .32s ease-out both}
+.hero-capital,.wallet-hero,.deal-card,.panel,.request,.profile-card,.security-card,.support-card{transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
+.hero-capital{position:relative;overflow:hidden;background-size:180% 180%;animation:solanksShimmer 16s linear infinite}
+.hero-capital:after,.wallet-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 20%,#ffffff0a 43%,transparent 62%);transform:translateX(-100%);animation:solanksSweep 8s ease-in-out infinite}
+@keyframes solanksSweep{0%,60%{transform:translateX(-110%)}85%,100%{transform:translateX(110%)}}
+.deal-card,.panel,.request,.profile-card,.security-card,.support-card{box-shadow:inset 0 1px 0 #ffffff08,0 8px 26px #0003}
+.deal-card:active,.quick-card:active,.hero-capital:active{transform:scale(.99);border-color:#52d7ff}
+.metric-row b,.hero-copy strong{font-variant-numeric:tabular-nums}
+.deal-take{transition:filter .2s ease,transform .2s ease,box-shadow .2s ease;box-shadow:0 5px 18px #008dff30}
+.deal-take:active{transform:scale(.97);filter:brightness(1.15)}
+@media(prefers-reduced-motion:reduce){.shell:before,.page.active,.hero-capital,.hero-capital:after,.wallet-hero:after{animation:none!important}.hero-capital,.wallet-hero,.deal-card,.panel,.request,.profile-card,.security-card,.support-card{transition:none!important}}
