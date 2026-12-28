@@ -656,8 +656,20 @@ async function notifyTelegramDeposit(item,user){
 }
 async function telegramStats(chatId,days){const q=await pool.query("SELECT date_trunc('day',reviewed_at)::date AS day,COALESCE(SUM(amount),0)::numeric(18,2) AS total,COUNT(*)::int AS operations FROM demo_requests WHERE reviewed_at>=current_date-($1::int-1) AND reviewed_at<current_date+interval '1 day' AND ((kind='deposit' AND status='approved') OR (kind='withdraw' AND status='completed')) GROUP BY 1 ORDER BY 1",[days]);const total=q.rows.reduce((n,x)=>n+Number(x.total),0),ops=q.rows.reduce((n,x)=>n+x.operations,0),lines=q.rows.map(x=>new Date(x.day).toLocaleDateString("ru-RU")+": "+Number(x.total).toLocaleString("ru-RU")+" USDT · "+x.operations+" оп.").join("\n")||"Операций за период нет.";await telegramCall("sendMessage",{chat_id:chatId,text:"📊 Статистика за "+days+" дней\nОборот: "+total.toLocaleString("ru-RU")+" USDT\nОпераций: "+ops+"\n\n"+lines,reply_markup:{inline_keyboard:[[{text:"7 дней",callback_data:"vtx_stats_7"},{text:"14 дней",callback_data:"vtx_stats_14"},{text:"30 дней",callback_data:"vtx_stats_30"}]]}})}
 async function telegramCreditBalance(chatId,uid,account,amount,note){const client=await pool.connect();try{await client.query("BEGIN");const col=account==="insurance"?"insurance_balance":"working_balance";const u=await client.query("UPDATE users SET "+col+"="+col+"+$1 WHERE id=$2 RETURNING id,display_name,working_balance,insurance_balance",[amount,uid]);if(!u.rowCount){await client.query("ROLLBACK");await telegramCall("sendMessage",{chat_id:chatId,text:"UID не найден"});return}await client.query("INSERT INTO admin_balance_adjustments(user_id,account,amount,note,admin_telegram_id) VALUES($1,$2,$3,$4,$5)",[uid,account,amount,note||"Начислено через Telegram",String(process.env.ADMIN_TELEGRAM_ID_2)]);await client.query("COMMIT");const x=u.rows[0];await telegramCall("sendMessage",{chat_id:chatId,text:"✅ Начислено "+amount+" USDT · "+(account==="insurance"?"страховой депозит":"рабочий баланс")+"\nUID: "+uid+"\nРабочий: "+x.working_balance+" · Страховой: "+x.insurance_balance})}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}}
+const telegramBroadcastState = new Map();
+let telegramBroadcastRunning = false;
+async function runTelegramBroadcast(chatId, message) {
+ const recipients = await pool.query("SELECT DISTINCT telegram_id FROM users WHERE role='user' AND is_deleted=false AND is_blocked=false AND telegram_id IS NOT NULL ORDER BY telegram_id");
+ let sent=0, failed=0;
+ for (const row of recipients.rows) {
+  try { await telegramCall("sendMessage",{chat_id:String(row.telegram_id),text:message,disable_web_page_preview:true}); sent++; }
+  catch(error) { failed++; console.error("Broadcast delivery failed for chat",String(row.telegram_id),error.message); }
+  await new Promise(resolve=>setTimeout(resolve,45));
+ }
+ await telegramCall("sendMessage",{chat_id:chatId,text:"📢 Рассылка завершена.\n\nПолучателей в списке: "+recipients.rowCount+"\nДоставлено: "+sent+"\nНе доставлено: "+failed,reply_markup:telegramAdminKeyboard()});
+}
 function telegramAdminHelp(){return "сервис · Панель администратора\nВыберите нужный раздел кнопками ниже.";}
-function telegramAdminKeyboard(){return {keyboard:[[{text:"📊 Статистика"},{text:"📥 Заявки"}],[{text:"👥 Пользователи"},{text:"💳 Начислить баланс"}],[{text:"🧹 Обнулить балансы"},{text:"🧾 Создать ордер"}],[{text:"📈 Оборот"},{text:"🗑 Удалить заблокированных"}],[{text:"ℹ️ Помощь"}]],resize_keyboard:true,persistent:true};}
+function telegramAdminKeyboard(){return {keyboard:[[{text:"📊 Статистика"},{text:"📥 Заявки"}],[{text:"👥 Пользователи"},{text:"💳 Начислить баланс"}],[{text:"📢 Рассылка"},{text:"🧹 Обнулить балансы"}],[{text:"🧾 Создать ордер"},{text:"📈 Оборот"}],[{text:"🗑 Удалить заблокированных"},{text:"ℹ️ Помощь"}]],resize_keyboard:true,persistent:true};}
 async function telegramAdminMenu(chatId){await telegramCall("sendMessage",{chat_id:chatId,text:"👑 <b>Панель администратора сервис</b>\n\nВыберите действие кнопкой:",parse_mode:"HTML",reply_markup:telegramAdminKeyboard()});}
 
 async function handleTelegramUpdate(update){
@@ -671,6 +683,23 @@ async function handleTelegramUpdate(update){
    if(publicAction==="vtx_public_profile"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramCall("sendMessage",{chat_id:chatId,text:"👤 Профиль сервис\nОткройте приложение, чтобы посмотреть данные аккаунта, баланс и историю операций.",reply_markup:{inline_keyboard:[[{text:"Открыть профиль",web_app:{url:MINI_APP_URL}}]]}});return}
    if(publicAction==="vtx_public_help"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramCall("sendMessage",{chat_id:chatId,text:"💬 Поддержка сервис\nОткройте приложение и перейдите в раздел поддержки, чтобы написать нам."});return}
    await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Нет доступа",show_alert:true});return;
+  }
+  if(String(q.data||"")==="vtx_broadcast_cancel"){
+   telegramBroadcastState.delete(String(chatId));
+   await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Рассылка отменена"});
+   await telegramCall("sendMessage",{chat_id:chatId,text:"Рассылка отменена.",reply_markup:telegramAdminKeyboard()});return;
+  }
+  if(String(q.data||"")==="vtx_broadcast_send"){
+   const draft=telegramBroadcastState.get(String(chatId));
+   if(!draft||draft.status!=="draft"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Черновик не найден",show_alert:true});return;}
+   if(telegramBroadcastRunning){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Другая рассылка уже выполняется",show_alert:true});return;}
+   telegramBroadcastState.set(String(chatId),{status:"sending"});
+   telegramBroadcastRunning=true;
+   await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Рассылка запущена"});
+   try{await runTelegramBroadcast(chatId,draft.text);}
+   catch(error){console.error("Telegram broadcast failed:",error.message);await telegramCall("sendMessage",{chat_id:chatId,text:"⚠️ Рассылка прервана из-за ошибки: "+error.message,reply_markup:telegramAdminKeyboard()});}
+   finally{telegramBroadcastState.delete(String(chatId));telegramBroadcastRunning=false;}
+   return;
   }
   if(String(q.data||"")==="vtx_zero_start"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id});await telegramCall("sendMessage",{chat_id:chatId,text:"Введите UID пользователя, которому нужно обнулить рабочий баланс и страховой депозит. Резерв не изменяется.",reply_markup:{force_reply:true,selective:true}});return;}
   if(String(q.data||"")==="vtx_zero_cancel"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Отменено"});return;}
@@ -780,6 +809,13 @@ async function handleTelegramUpdate(update){
   }
   return;
  }
+ if(telegramBroadcastState.get(String(chat))?.status==="awaiting"){
+  if(t==="/cancel"){telegramBroadcastState.delete(String(chat));await telegramCall("sendMessage",{chat_id:chat,text:"Рассылка отменена.",reply_markup:telegramAdminKeyboard()});return;}
+  if(!t||t.length>3500){await telegramCall("sendMessage",{chat_id:chat,text:"Текст должен содержать от 1 до 3500 символов. Отправьте сообщение ещё раз или /cancel для отмены."});return;}
+  telegramBroadcastState.set(String(chat),{status:"draft",text:t});
+  await telegramCall("sendMessage",{chat_id:chat,text:"📢 Предпросмотр рассылки\n\n"+t+"\n\nОтправить это сообщение всем активным пользователям с привязанным Telegram?",reply_markup:{inline_keyboard:[[{text:"✅ Отправить всем",callback_data:"vtx_broadcast_send"},{text:"✖️ Отменить",callback_data:"vtx_broadcast_cancel"}]]}});
+  return;
+ }
  if(update.message.reply_to_message){
   const repliedText=String(update.message.reply_to_message.text||"");
   if(/Введите сумму в рублях, курс и способ оплаты/i.test(repliedText)){
@@ -837,7 +873,7 @@ if(update.message.reply_to_message){
    return;
   }
  }
- if(t==="📊 Статистика"){await telegramStats(chat,14);return;}
+ if(t==="📢 Рассылка"){telegramBroadcastState.set(String(chat),{status:"awaiting"});await telegramCall("sendMessage",{chat_id:chat,text:"📢 Отправьте текст рассылки.\n\nПосле ввода появится предпросмотр и кнопка подтверждения.\nДля отмены отправьте /cancel.",reply_markup:{force_reply:true,selective:true}});return;}\n if(t==="📊 Статистика"){await telegramStats(chat,14);return;}
  if(t==="📥 Заявки"){
   const rows=await pool.query("SELECT r.id,r.kind,r.amount,r.txid,u.display_name FROM demo_requests r JOIN users u ON u.id=r.user_id WHERE r.status='pending' ORDER BY r.created_at DESC LIMIT 10");
   if(!rows.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"📥 Нет заявок, ожидающих проверки."});return;}
