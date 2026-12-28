@@ -177,6 +177,7 @@ async function takeDemoOrder(id){
   return result;
  }catch(e){
   if(e.status!==403){if(button){button.disabled=false;button.textContent="Взять"}toast(e.message||"Не удалось засчитать ордер");return}
+  if(currentUser?.role==="admin"){if(button){button.disabled=false;button.textContent="Взять"}toast(e.message||"Проверьте доступ главного администратора");return}
  }
  const workingBalance=Number(currentUser?.working_balance||0);
  if(button){button.disabled=false;button.textContent="Взять"}
