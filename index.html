@@ -10,7 +10,7 @@
 <body><div id="blockedScreen" aria-hidden="true"></div><div id="entryRoot"><div class="entry-gate"><div class="entry-card"><div class="entry-brand"><span class="appmark">S</span><span class="entry-brand-name">SOLANKS <span>PAY</span></span></div><div class="entry-title">Добро пожаловать</div><p class="muted">Создайте аккаунт или войдите, чтобы открыть личный кабинет.</p><div class="tabs"><button id="entryLoginTab" onclick="renderEntry('login')">Войти</button><button id="entryRegisterTab" class="on" onclick="renderEntry('register')">Регистрация</button></div><div id="entryFields"></div><div id="entryError" class="entry-error"></div><div class="entry-foot">Защищённый доступ к вашему личному кабинету</div></div></div></div><main class="shell">
 <header class="appbar">
   <div class="appbrand"><span class="appmark">S</span><span class="brand-word">SOLANKS PAY<small>мини-приложение</small></span></div>
-  <div class="appbar-actions"><div class="appbar-caption">SECURE FINANCE</div><button class="admin-login-btn" type="button" onclick="adminTelegramLogin()">Главный администратор</button></div>
+  <div class="appbar-actions"><div class="appbar-caption">SECURE FINANCE</div><button class="admin-login-btn" type="button" style="display:none" onclick="adminTelegramLogin()">Главный администратор</button></div>
 </header>
 <section id="home" class="page active">
   <div class="hero-capital"><div class="hero-copy"><div class="home-coin">₮ &nbsp; USDT / TRC-20</div><span>Рабочий баланс</span><strong><span id="homeWorkingBalance">0,00</span><em>USDT</em></strong><small>Доступно на рабочем счёте</small></div><div class="hero-watermark">S</div></div>
@@ -128,6 +128,16 @@ function lockBlockedScreen(){localStorage.setItem("solanks_blocked_screen","1");
 function hideEntry(){document.getElementById("entryRoot").style.display="none"}
 function renderEntry(mode){const reg=mode==="register";document.getElementById("entryLoginTab").classList.toggle("on",!reg);document.getElementById("entryRegisterTab").classList.toggle("on",reg);document.getElementById("entryFields").innerHTML=(reg?'<div class="field"><label>Имя</label><input id="entryName" autocomplete="name" placeholder="Ваше имя"></div>':'')+'<div class="field"><label>Email</label><input id="entryEmail" type="email" autocomplete="email" placeholder="name@example.com"></div><div class="field"><label>Пароль</label><input id="entryPass" type="password" autocomplete="'+(reg?'new-password':'current-password')+'" placeholder="Пароль"></div><button class="btn" onclick="'+(reg?'entryRegister()':'entryLogin()')+'">'+(reg?'Создать аккаунт':'Войти в личный кабинет')+'</button>';document.getElementById("entryError").textContent=""}
 async function entryRegister(){try{const d=await api("/api/auth/register",{method:"POST",body:JSON.stringify({displayName:document.getElementById("entryName").value,email:document.getElementById("entryEmail").value,password:document.getElementById("entryPass").value,initData:window.Telegram?.WebApp?.initData||""})});if(d.pendingApproval){token="";currentUser=null;localStorage.removeItem("nexo_token");await cloudRemoveToken();renderEntry("login");document.getElementById("entryError").textContent="Заявка отправлена и ожидает рассмотрения администратора. После одобрения войдите с этим email и паролем.";return}document.getElementById("entryError").textContent="Не удалось подтвердить статус регистрации. Повторите попытку."}catch(e){document.getElementById("entryError").textContent=e.message}}
+async function checkMainAdminAccess(){
+ const btn=document.querySelector(".admin-login-btn");if(!btn)return;
+ btn.style.display="none";
+ const initData=window.Telegram?.WebApp?.initData||"";
+ if(!initData)return;
+ try{
+  const d=await api("/api/admin/webapp-access",{method:"POST",body:JSON.stringify({initData})});
+  if(d.isAdmin)btn.style.display="";
+ }catch(_){btn.style.display="none"}
+}
 async function adminTelegramLogin(){
  const initData=window.Telegram?.WebApp?.initData||"";
  if(!initData){toast("Открой SOLANKS PAY внутри Telegram");return}
@@ -239,7 +249,7 @@ function renderMessages(items){const el=document.getElementById("chat");el.inner
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 keepBottomNavVisible();updateProfile();renderRequests();renderHistory();renderTurnover();demoOrders=createDealOrders();renderDealBoard();setInterval(updateDealStatuses,15000);async function restoreSession(){const initData=window.Telegram?.WebApp?.initData||"";if(initData){try{await api("/api/access/check",{method:"POST",body:JSON.stringify({initData})});unlockBlockedScreen()}catch(e){if(e.status===403){lockBlockedScreen();return}}}if(!token)token=await cloudGetToken();if(token){localStorage.setItem("nexo_token",token);hideEntry();await refreshData()}else{localStorage.removeItem("solanks_blocked_screen");showEntry()}}restoreSession();setInterval(()=>{if(token){loadMessages();loadRequests();refreshDemoOrders();api("/api/me").then(d=>{currentUser=d.user;updateProfile();refreshAdminQueue()}).catch(async e=>{if(e.status===401||e.status===403){currentUser=null;if(e.status===401){token="";localStorage.removeItem("nexo_token");await cloudRemoveToken();showEntry()}updateProfile();if(e.status===403)lockBlockedScreen();}})}},10000);
 </script><script>
-if (window.Telegram?.WebApp) { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); }
+if (window.Telegram?.WebApp) { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); checkMainAdminAccess(); }
 </script>
 <!-- order-claim-ui-release-2026-12-26 -->
 </body></html>
