@@ -765,3 +765,34 @@ body:after{content:"";position:fixed;inset:-15%;z-index:-1;pointer-events:none;b
 @keyframes solanksStarDrift{from{background-position:0 0}to{background-position:0 390px}}
 @keyframes solanksNebula{from{transform:translate3d(-1%,0,0) scale(1)}to{transform:translate3d(1.5%,-1%,0) scale(1.05)}}
 @media(prefers-reduced-motion:reduce){body:before,body:after,.page.active{animation:none!important}}
+
+/* Hotfix: mobile order history width + visible cosmic background */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+body{position:relative;isolation:isolate;background:#020916!important}
+body:before,body:after{z-index:0!important;position:fixed!important;inset:0!important;pointer-events:none!important}
+body:before{opacity:.9!important;background-image:
+ radial-gradient(1px 1px at 7% 13%,#fff 45%,transparent 70%),
+ radial-gradient(1px 1px at 18% 72%,#a8e8ff 45%,transparent 70%),
+ radial-gradient(2px 2px at 33% 29%,#fff9 45%,transparent 70%),
+ radial-gradient(1px 1px at 47% 83%,#fff 45%,transparent 70%),
+ radial-gradient(1px 1px at 62% 18%,#bceaff 45%,transparent 70%),
+ radial-gradient(2px 2px at 76% 57%,#fff9 45%,transparent 70%),
+ radial-gradient(1px 1px at 91% 34%,#fff 45%,transparent 70%),
+ radial-gradient(ellipse at 18% 24%,#075b9250 0%,transparent 34%),
+ radial-gradient(ellipse at 84% 47%,#123c7550 0%,transparent 38%);
+ background-size:330px 390px,410px 460px,520px 560px,370px 430px,440px 500px,510px 520px,390px 440px,auto,auto!important;
+ animation:solanksStarDrift 95s linear infinite!important}
+body:after{background:radial-gradient(ellipse at 16% 25%,#0878bb36 0%,transparent 36%),radial-gradient(ellipse at 85% 55%,#164b9840 0%,transparent 40%),radial-gradient(ellipse at 48% 95%,#087e9d22 0%,transparent 38%)!important;filter:blur(28px)!important;animation:solanksNebula 24s ease-in-out infinite alternate!important}
+.shell{position:relative!important;z-index:1!important;max-width:100vw!important;overflow-x:clip!important}
+.appbar{position:sticky;top:0;z-index:25}
+.page{width:100%;max-width:100%;min-width:0;overflow-x:clip}
+#homeRecent,.recent-orders{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.recent-order{display:grid!important;grid-template-columns:38px minmax(0,1fr) max-content!important;align-items:center!important;gap:10px!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;overflow:hidden!important;padding:12px!important;margin:0 0 10px!important}
+.recent-order-icon{width:36px!important;height:36px!important;min-width:36px!important}
+.recent-order-copy{min-width:0!important;width:100%!important;overflow:hidden!important}
+.recent-order-copy b{display:block!important;white-space:normal!important;line-height:1.25!important;font-size:clamp(11px,3.2vw,13px)!important;overflow-wrap:anywhere}
+.recent-order-copy small{display:block!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:clamp(9px,2.6vw,11px)!important}
+.recent-order>strong{display:block!important;max-width:26vw!important;white-space:nowrap!important;text-align:right!important;font-size:clamp(10px,2.9vw,12px)!important;font-variant-numeric:tabular-nums!important}
+@media(max-width:390px){.recent-order{grid-template-columns:32px minmax(0,1fr) max-content!important;gap:8px!important;padding:10px!important}.recent-order-icon{width:32px!important;height:32px!important;min-width:32px!important}.recent-order>strong{max-width:24vw!important;font-size:10px!important}}
+/* Keep the floating Telegram navigation above content without changing content width */
+#bottomNav{max-width:calc(100vw - 24px)!important;box-sizing:border-box!important}
