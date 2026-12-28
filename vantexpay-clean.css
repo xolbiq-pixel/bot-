@@ -641,3 +641,30 @@ button{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 
 /* Secure Telegram admin access */
 .appbar-actions{display:flex;align-items:center;gap:12px}.admin-login-btn{border:1px solid #247aa8;background:linear-gradient(120deg,#0b2d49,#0b1c2d);color:#8ce5ff;border-radius:10px;padding:8px 11px;font-size:11px;font-weight:800;white-space:nowrap}.admin-login-btn:disabled{opacity:.6}.appbar-caption{white-space:nowrap}@media(max-width:480px){.appbar-actions{gap:7px}.appbar-caption{display:none}.admin-login-btn{font-size:10px;padding:8px 9px}}
+
+/* SOLANKS PAY premium polish + subtle motion */
+:root{--panel:#071a2d;--panel2:#0a2440;--line:#1a527a;--line2:#168dca;--blue:#16b9ff;--cyan:#78e2ff}
+body{background:radial-gradient(ellipse at 50% 0%,#10395c 0,transparent 38%),radial-gradient(ellipse at 100% 58%,#071c34 0,transparent 42%),#020812}
+.appbar{background:linear-gradient(180deg,#07192b 0%,rgba(4,14,26,.97) 100%);border-bottom:1px solid #1a527a;box-shadow:0 10px 32px #0007}
+.appmark{box-shadow:0 0 24px #18baff45,inset 0 1px 0 #ffffff55}
+.page.active{animation:solanksPageIn .38s cubic-bezier(.2,.8,.2,1) both}
+.hero-capital{position:relative;overflow:hidden;border:1px solid #25a9e9;background:linear-gradient(135deg,#123b5e 0%,#0a2947 48%,#071b31 100%);box-shadow:0 14px 40px #007fc52b,inset 0 1px 0 #ffffff24;animation:solanksFloat 7s ease-in-out infinite}
+.hero-capital:before{content:"";position:absolute;inset:-40% -20%;background:linear-gradient(115deg,transparent 35%,#7bdfff0d 48%,#7bdfff2b 51%,transparent 63%);transform:translateX(-70%);animation:solanksShine 8s ease-in-out infinite;pointer-events:none}
+.hero-copy strong{letter-spacing:-.045em;text-shadow:0 4px 22px #0003}
+.mini-stat,.shortcut,.template-panel,.panel,.deal-card,.request,.profile-card,.security-card,.support-card{border-color:#205b83;box-shadow:0 10px 28px #0003,inset 0 1px 0 #ffffff0c;transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
+.mini-stat{background:linear-gradient(145deg,#0d2943,#07192c)}
+.shortcut{background:linear-gradient(155deg,#102d49,#07182a)}
+.shortcut-icon{box-shadow:0 0 22px #079fe92b,inset 0 1px 0 #ffffff18}
+.home-statistics{background:linear-gradient(145deg,#0a2036,#061525 75%);border-color:#205b83;box-shadow:0 16px 38px #0004,inset 0 1px 0 #ffffff12}
+.metric-row{transition:background .2s ease,padding .2s ease}.metric-row:active{background:#ffffff08}
+.metric-row b{font-variant-numeric:tabular-nums}
+.bottom{backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);background:linear-gradient(145deg,#0a2037ed,#061426f2);border:1px solid #24618b;box-shadow:0 14px 40px #0008,inset 0 1px 0 #ffffff16}
+.bottom button.active{background:linear-gradient(160deg,#103b5d,#09233b);box-shadow:0 0 22px #13aaff27,inset 0 0 0 1px #27bfff55}
+.deal-card{background:linear-gradient(145deg,#0c2943,#07182a)}
+.deal-card:hover,.mini-stat:hover,.shortcut:hover{transform:translateY(-2px);border-color:#39bfff;box-shadow:0 14px 34px #008dff24}
+.btn,.deal-take{box-shadow:0 8px 22px #008dff30;transition:transform .2s ease,filter .2s ease,box-shadow .2s ease}
+@keyframes solanksPageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes solanksFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes solanksShine{0%,55%{transform:translateX(-70%)}85%,100%{transform:translateX(70%)}}
+@media(hover:hover){.shortcut:hover,.mini-stat:hover{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.page.active,.hero-capital,.hero-capital:before{animation:none!important}.mini-stat,.shortcut,.template-panel,.panel,.deal-card,.request,.profile-card,.security-card,.support-card,.btn,.deal-take{transition:none!important}}
