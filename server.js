@@ -197,12 +197,8 @@ app.post("/api/auth/register", async (req,res,next) => {
       return res.status(400).json({error:"Укажите имя, корректный email и пароль от 10 символов"});
     const passHash=await bcrypt.hash(password,12);
     const telegramUser=verifyTelegramWebAppData(req.body?.initData,process.env.TELEGRAM_BOT_TOKEN_2||"");
-    let telegramId=telegramUser?String(telegramUser.id):null;
+    const telegramId=telegramUser?String(telegramUser.id):null;
     const telegramUsername=telegramUser?(cleanText(telegramUser.username,64).replace(/^@/,"").toLowerCase()||null):null;
-    if(telegramId){
-      const existing=await pool.query("SELECT id FROM users WHERE telegram_id=$1 AND role='user' LIMIT 1",[telegramId]);
-      if(existing.rowCount)telegramId=null;
-    }
     const q=await pool.query("INSERT INTO users(email,display_name,password_hash,approval_status,telegram_id,telegram_username) VALUES($1,$2,$3,'pending',$4,$5) RETURNING id,email,display_name,role,approval_status,telegram_id,telegram_username",[email,name,passHash,telegramId,telegramUsername]);
     notifyTelegramNewUser(q.rows[0]).catch(err=>console.error("Telegram new-user notification failed:",err.message));
     res.status(201).json({user:q.rows[0],pendingApproval:true,message:"Регистрация отправлена администратору. Доступ откроется после одобрения."});
@@ -260,7 +256,7 @@ app.post("/api/orders/:id/claim",auth,mainAdminAuth,async(req,res,next)=>{
   if(!r.rowCount){await client.query("ROLLBACK");return res.status(409).json({error:"Не удалось занять ордер"});}
   order=r.rows[0];await client.query("COMMIT");
  }catch(e){await client.query("ROLLBACK");return next(e)}finally{client.release()}
- const adminId=telegramAdminChatId();
+ const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");
  if(adminId){telegramCall("sendMessage",{chat_id:adminId,text:"🧾 Новый ордер принят\nОрдер #"+order.id+"\nПользователь: "+req.user.display_name+" · UID "+req.user.id+"\nСумма: "+order.amount_rub+" ₽\nКурс: "+order.rate+"\nК зачислению: "+order.usdt_amount+" USDT\nСпособ: "+order.method+"\nИмя: "+name+"\nБанк: "+bank+"\nРеквизиты: "+details+"\n\nПосле проверки оплаты: /orderdone "+order.id}).catch(e=>console.error("Order notification failed:",e.message))}
  res.status(201).json({item:order,message:"Ордер принят. У вас есть 15 минут на оплату."});
 });
@@ -476,6 +472,7 @@ app.patch("/api/admin/users/:id/status",auth,adminAuth,async(req,res,next)=>{
       if(!q.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Активный пользователь не найден"});}
       if(blocked) await client.query("DELETE FROM sessions WHERE user_id=$1",[uid]);
       await client.query("COMMIT");
+      if(q.rows[0].telegram_id){try{await telegramCall("sendMessage",{chat_id:String(q.rows[0].telegram_id),text:blocked?"⛔ Доступ к аккаунту SOLANKS PAY закрыт администратором. По вопросам обратитесь в поддержку.":"✅ Доступ к аккаунту SOLANKS PAY восстановлен. Вы снова можете пользоваться сервисом."})}catch(deliveryError){console.error("Admin access notification failed:",deliveryError.message)}}
       res.json({ok:true,user:q.rows[0]});
     } catch(e){await client.query("ROLLBACK");throw e} finally{client.release()}
   } catch(e){next(e)}
@@ -536,6 +533,10 @@ app.patch("/api/admin/requests/:id",auth,adminAuth,async(req,res,next)=>{
       await client.query("UPDATE demo_requests SET status='completed',txid=$1,admin_note=$2,reviewed_by=$3,reviewed_at=now(),balance_reserved=false WHERE id=$4",[payoutTxid,note,req.user.id,r.id]);
     }else{await client.query("ROLLBACK");return res.status(400).json({error:"Неизвестное действие"})}
     await client.query("COMMIT");
+    try{
+      const message=action==="approve"?"✅ Пополнение #"+r.id+" одобрено. На ваш "+(r.purpose==="insurance"?"страховой депозит":"рабочий баланс")+" зачислено "+Number(r.amount).toLocaleString("ru-RU")+" USDT.":action==="reject"?"❌ Заявка #"+r.id+" отклонена. Причина: "+(note||"Не указана")+(r.kind==="withdraw"&&r.balance_reserved?" Сумма возвращена на рабочий баланс.":""):"✅ Вывод #"+r.id+" выполнен. TXID: "+cleanText(req.body.payoutTxid,100);
+      await notifyTelegramUser(r.user_id,message);
+    }catch(deliveryError){console.error("Request decision user notification failed:",deliveryError.message)}
     res.json({ok:true,status:action==="approve"?"approved":action==="reject"?"rejected":"completed"});
   }catch(e){await client.query("ROLLBACK");next(e)}finally{client.release()}
 });
@@ -622,25 +623,24 @@ async function notifyTelegramUser(userId,message){
  if(!chatId)throw new Error("У пользователя не привязан Telegram ID");
  await telegramCall("sendMessage",{chat_id:chatId,text:message,disable_web_page_preview:true});
 }
-function telegramAdminChatId(){return String(process.env.ADMIN_TELEGRAM_ID_2||process.env.ADMIN_TELEGRAM_ID||"").trim()}
 async function notifyTelegramNewUser(user){
- const adminId=telegramAdminChatId();if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)throw new Error("Не настроены ADMIN_TELEGRAM_ID_2/ADMIN_TELEGRAM_ID или TELEGRAM_BOT_TOKEN_2");
+ const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;
  const handle=user.telegram_username?"@"+user.telegram_username:"ещё не привязан";
  await telegramCall("sendMessage",{chat_id:adminId,text:"🆕 Заявка на регистрацию VANTEXPAY\n\nUID: "+user.id+"\nИмя: "+user.display_name+"\nEmail: "+user.email+"\nTelegram: "+handle+"\nTelegram ID: "+(user.telegram_id||"пока нет")+(user.telegram_username?"":"\n\nUsername появится после привязки Telegram в приложении.")+"\n\nПользователь не получит доступ, пока ты не примешь решение.",reply_markup:{inline_keyboard:[[{text:"✅ Одобрить",callback_data:"vtx_reg_approve_"+user.id},{text:"❌ Отклонить",callback_data:"vtx_reg_reject_"+user.id}]]}});
 }
 async function notifyTelegramLinkedUser(user){
- const adminId=telegramAdminChatId();if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)throw new Error("Не настроены ADMIN_TELEGRAM_ID_2/ADMIN_TELEGRAM_ID или TELEGRAM_BOT_TOKEN_2");
+ const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;
  const handle=user.telegram_username?"@"+user.telegram_username:"не задан (публичного username нет)";
  await telegramCall("sendMessage",{chat_id:adminId,text:"🔗 Telegram привязан к аккаунту VANTEXPAY\n\nUID: "+user.id+"\nИмя: "+(user.display_name||"Без имени")+"\nEmail: "+(user.email||"не указан")+"\nTelegram: "+handle+"\nTelegram ID: "+(user.telegram_id||"—"),reply_markup:{inline_keyboard:[[{text:"👤 Открыть карточку пользователя",callback_data:"vtx_admin_user_"+user.id}]]}});
 }
 async function notifyTelegramSupportMessage(item,user){
- const adminId=telegramAdminChatId();
- if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)throw new Error("Не настроены ADMIN_TELEGRAM_ID_2/ADMIN_TELEGRAM_ID или TELEGRAM_BOT_TOKEN_2");
+ const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"").trim();
+ if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)throw new Error("Не настроены ADMIN_TELEGRAM_ID_2 или TELEGRAM_BOT_TOKEN_2");
  const text="💬 Новое сообщение в поддержку сервис\n\nUID: "+user.id+"\nИмя: "+(user.display_name||"Без имени")+"\nEmail: "+(user.email||"не указан")+"\n\nСообщение:\n"+item.body;
  await telegramCall("sendMessage",{chat_id:adminId,text,disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:"↩️ Ответить",callback_data:"vtx_support_reply_"+user.id}],[{text:"👤 Профиль пользователя",callback_data:"vtx_support_user_"+user.id}]]}});
 }
 async function notifyTelegramDeposit(item,user){
- const adminId=telegramAdminChatId();if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)throw new Error("Не настроены ADMIN_TELEGRAM_ID_2/ADMIN_TELEGRAM_ID или TELEGRAM_BOT_TOKEN_2");
+ const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;
  if(item.kind==="withdraw"){
   const text="📤 Новая заявка на вывод сервис\n\nЗаявка: #"+item.id+"\nПользователь: "+(user.display_name||"Без имени")+"\nEmail: "+(user.email||"не указан")+"\nСумма: "+Number(item.amount).toLocaleString("ru-RU")+" USDT\nСеть: "+item.network+"\nАдрес получателя: "+item.wallet_address+"\n\nПосле фактической отправки перевода нажмите кнопку и ответьте TXID транзакции.";
   await telegramCall("sendMessage",{chat_id:adminId,text,disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:"✅ Ввести TXID и завершить вывод",callback_data:"vtx_withdraw_"+item.id},{text:"❌ Отклонить",callback_data:"vtx_reject_"+item.id}]]}});return;
@@ -659,7 +659,7 @@ function telegramAdminKeyboard(){return {keyboard:[[{text:"📊 Статисти
 async function telegramAdminMenu(chatId){await telegramCall("sendMessage",{chat_id:chatId,text:"👑 <b>Панель администратора сервис</b>\n\nВыберите действие кнопкой:",parse_mode:"HTML",reply_markup:telegramAdminKeyboard()});}
 
 async function handleTelegramUpdate(update){
- const adminId=telegramAdminChatId();
+ const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");
  if(update.callback_query){
   const q=update.callback_query,chatId=q.message?.chat?.id,fromId=String(q.from?.id||"");
   const publicAction=String(q.data||"");
@@ -689,6 +689,7 @@ async function handleTelegramUpdate(update){
    const client=await pool.connect();let target;
    try{await client.query("BEGIN");const u=await client.query("UPDATE users SET is_blocked=$1 WHERE id=$2 AND role='user' AND is_deleted=false RETURNING id,display_name,telegram_id,telegram_username",[blocked,uid]);if(!u.rowCount){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Пользователь не найден",show_alert:true});return}target=u.rows[0];/* Keep sessions so auth middleware can return 403 for blocked accounts. */await client.query("COMMIT")}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}
    await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:blocked?"Доступ заблокирован":"Доступ восстановлен"});
+   if(target.telegram_id){try{if(blocked)await restrictBlockedTelegramChat(target.telegram_id);await telegramCall("sendMessage",{chat_id:String(target.telegram_id),text:blocked?"⛔ Доступ к аккаунту SOLANKS PAY закрыт администратором. По вопросам обратитесь в поддержку.":"✅ Доступ к аккаунту SOLANKS PAY восстановлен. Вы снова можете пользоваться сервисом.",...(blocked?{reply_markup:{remove_keyboard:true}}:{})})}catch(e){console.error("User access-change notification failed:",e.message)}}
    await telegramCall("sendMessage",{chat_id:chatId,text:(blocked?"🔒 Пользователь заблокирован":"🔓 Пользователь разблокирован")+"\n"+target.display_name+" · UID "+target.id});
    return;
   }
@@ -701,7 +702,8 @@ async function handleTelegramUpdate(update){
     else{result=await client.query("UPDATE users SET approval_status='rejected',is_blocked=true WHERE id=$1 RETURNING id",[uid]);/* Keep sessions so rejected accounts receive 403 on app access. */}
     await client.query("COMMIT");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:action==="approve"?"Одобрено":"Отклонено"});
     await telegramCall("sendMessage",{chat_id:chatId,text:action==="approve"?"✅ Регистрация одобрена. Пользователь UID "+uid+" теперь может войти.":"❌ Регистрация UID "+uid+" отклонена. Доступ закрыт."});
-    if(action==="approve"){try{await notifyTelegramUser(uid,"✅ Администратор одобрил вашу заявку на регистрацию SOLANKS PAY. Теперь вы можете войти в личный кабинет.")}catch(deliveryError){console.error("Registration approval notification not delivered:",deliveryError.message)}}
+    try{await notifyTelegramUser(uid,action==="approve"?"🎉 Ваша регистрация в SOLANKS PAY одобрена! Теперь вы можете войти в личный кабинет.":"❌ Ваша заявка на регистрацию SOLANKS PAY отклонена. Если считаете это ошибкой, обратитесь в поддержку.");}
+    catch(deliveryError){console.error("Registration decision user notification failed:",deliveryError.message);await telegramCall("sendMessage",{chat_id:chatId,text:"⚠️ Решение сохранено, но личное уведомление не доставлено: "+deliveryError.message});}
    }catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}return;
   }
   const supportReply=String(q.data||"").match(/^vtx_support_reply_(\d+)$/);
@@ -772,7 +774,7 @@ async function handleTelegramUpdate(update){
   if(incomingCommand==="/profile"){
    await telegramCall("sendMessage",{chat_id:chat,text:"Ваш профиль и балансы доступны в личном кабинете сервис.",reply_markup:{inline_keyboard:[[{text:"Открыть профиль",web_app:{url:MINI_APP_URL}}]]}});
   } else if(incomingCommand==="/start"||incomingCommand==="/app"){
-   await telegramCall("sendMessage",{chat_id:chat,text:"👋 <b>Добро пожаловать в SOLANKS PAY!</b>\n\nЧтобы получать личные уведомления о пополнениях, выводах и статусах заявок прямо сюда в Telegram:\n\n1. Нажмите «Открыть SOLANKS PAY».\n2. Войдите в свой существующий аккаунт или зарегистрируйтесь.\n3. Telegram привяжется автоматически — вручную вводить ID не нужно.\n\nПосле привязки бот сможет отправлять уведомления в этот чат.",parse_mode:"HTML",reply_markup:{inline_keyboard:[[{text:"🚀 Открыть SOLANKS PAY",web_app:{url:MINI_APP_URL}}],[{text:"👤 Профиль",callback_data:"vtx_public_profile"},{text:"💬 Помощь",callback_data:"vtx_public_help"}]]}});
+   await telegramCall("sendMessage",{chat_id:chat,text:"👋 <b>Добро пожаловать в сервис!</b>\n\nВаш личный платёжный кабинет теперь доступен прямо в Telegram.\n\n💳 Управление балансом\n⚡ Пополнение и вывод средств\n📊 История операций\n🔐 Безопасные сделки\n💬 Поддержка пользователей\n\nНажмите кнопку ниже, чтобы открыть платформу.",parse_mode:"HTML",reply_markup:{inline_keyboard:[[{text:"🚀 Открыть сервис",web_app:{url:MINI_APP_URL}}],[{text:"👤 Профиль",callback_data:"vtx_public_profile"},{text:"💬 Помощь",callback_data:"vtx_public_help"}]]}});
   }
   return;
  }
@@ -828,6 +830,7 @@ if(update.message.reply_to_message){
    if(!user.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"Пользователь не найден."});return}
    await pool.query("INSERT INTO support_messages(user_id,body,sender_role,is_read) VALUES($1,$2,'admin',true)",[uid,body]);
    let delivered=false;
+   if(user.rows[0].telegram_id){try{await telegramCall("sendMessage",{chat_id:String(user.rows[0].telegram_id),text:"💬 Ответ поддержки сервис:\n\n"+body});delivered=true}catch(e){console.error("Telegram user support delivery failed:",e.message)}}
    await telegramCall("sendMessage",{chat_id:chat,text:"✅ Ответ сохранён в переписке поддержки. UID: "+uid+(delivered?"\nУведомление отправлено пользователю в Telegram.":"\nУ пользователя не привязан Telegram — ответ будет виден в личном кабинете на сайте.")});
    return;
   }
@@ -922,18 +925,20 @@ if(update.message.reply_to_message){
    if(!/^[a-fA-F0-9]{64}$/.test(txid)){await telegramCall("sendMessage",{chat_id:chat,text:"TXID должен состоять из 64 шестнадцатеричных символов. Отправь корректный TXID ответом на сообщение."});return}
    const client=await pool.connect();let result;
    try{await client.query("BEGIN");const r=await client.query("SELECT * FROM demo_requests WHERE id=$1 AND kind='withdraw' AND status='pending' FOR UPDATE",[id]);if(r.rowCount){if(r.rows[0].balance_reserved)await client.query("UPDATE users SET reserved_balance=GREATEST(0,reserved_balance-$1) WHERE id=$2",[r.rows[0].amount,r.rows[0].user_id]);result=await client.query("UPDATE demo_requests SET status='completed',txid=$1,admin_note='Вывод отмечен выполненным через Telegram',reviewed_at=now(),balance_reserved=false WHERE id=$2 AND status='pending' RETURNING id",[txid,id])}await client.query("COMMIT")}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}
+   if(result?.rowCount){const user=await pool.query("SELECT user_id FROM demo_requests WHERE id=$1",[id]);if(user.rowCount){try{await notifyTelegramUser(user.rows[0].user_id,"✅ Вывод #"+id+" выполнен. TXID транзакции: "+txid)}catch(e){console.error("Withdrawal completion notification failed:",e.message)}}}
    await telegramCall("sendMessage",{chat_id:chat,text:result?.rowCount?"✅ Вывод #"+id+" отмечен выполненным. TXID сохранён.":"Заявка уже обработана или не найдена."});return;
   }
   const prompt=promptText.match(/заявки #(\d+)/i);
   if(prompt){
    const id=prompt[1],note=t.slice(0,500),client=await pool.connect();let result;
    try{await client.query("BEGIN");const r=await client.query("SELECT * FROM demo_requests WHERE id=$1 AND status='pending' FOR UPDATE",[id]);if(r.rowCount){if(r.rows[0].kind==="withdraw"&&r.rows[0].balance_reserved)await client.query("UPDATE users SET working_balance=working_balance+$1,reserved_balance=GREATEST(0,reserved_balance-$1) WHERE id=$2",[r.rows[0].amount,r.rows[0].user_id]);result=await client.query("UPDATE demo_requests SET status='rejected',admin_note=$1,reviewed_at=now(),balance_reserved=false WHERE id=$2 AND status='pending' RETURNING id",[note,id])}await client.query("COMMIT")}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}
+   if(result?.rowCount){const user=await pool.query("SELECT user_id,kind FROM demo_requests WHERE id=$1",[id]);if(user.rowCount){try{await notifyTelegramUser(user.rows[0].user_id,"❌ Заявка #"+id+" отклонена. Причина: "+note+(user.rows[0].kind==="withdraw"?" Сумма возвращена на рабочий баланс.":""))}catch(e){console.error("Rejected request notification failed:",e.message)}}}
    await telegramCall("sendMessage",{chat_id:chat,text:result?.rowCount?"Заявка #"+id+" отклонена. Причина сохранена; резерв возвращён, если это был вывод.":"Заявка уже обработана или не найдена."});return;
   }
  }
 }
-async function handleTelegramConfirm(update){const q=update.callback_query;if(!q)return false;const adminId=telegramAdminChatId();if(String(q.from?.id||"")!==adminId)return false;const m=String(q.data||"").match(/^vtx_(confirm|cancel)_(\d+)$/);if(!m)return false;const id=m[2];if(m[1]==="cancel"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Отменено"});return true}
- const client=await pool.connect();let confirmedUserId,confirmedPurpose,confirmedAmount;try{await client.query("BEGIN");const found=await client.query("SELECT * FROM demo_requests WHERE id=$1 FOR UPDATE",[id]);if(!found.rowCount||found.rows[0].status!=="pending"){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Заявка уже обработана",show_alert:true});return true}const r=found.rows[0];if(r.kind!=="deposit"||!/^[a-fA-F0-9]{64}$/.test(r.txid||"")){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Некорректная заявка",show_alert:true});return true}const col=r.purpose==="insurance"?"insurance_balance":"working_balance";await client.query("UPDATE users SET "+col+"="+col+"+$1 WHERE id=$2",[r.amount,r.user_id]);await client.query("UPDATE demo_requests SET status='approved',admin_note='TXID проверен администратором в TRONSCAN',reviewed_at=now() WHERE id=$1",[id]);confirmedUserId=r.user_id;confirmedPurpose=r.purpose;confirmedAmount=r.amount;await client.query("COMMIT");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Зачислено"});await telegramCall("sendMessage",{chat_id:q.message.chat.id,text:"✅ Заявка #"+id+" одобрена. Баланс пользователя обновлён."});}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}return true}
+async function handleTelegramConfirm(update){const q=update.callback_query;if(!q)return false;const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(String(q.from?.id||"")!==adminId)return false;const m=String(q.data||"").match(/^vtx_(confirm|cancel)_(\d+)$/);if(!m)return false;const id=m[2];if(m[1]==="cancel"){await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Отменено"});return true}
+ const client=await pool.connect();let confirmedUserId,confirmedPurpose,confirmedAmount;try{await client.query("BEGIN");const found=await client.query("SELECT * FROM demo_requests WHERE id=$1 FOR UPDATE",[id]);if(!found.rowCount||found.rows[0].status!=="pending"){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Заявка уже обработана",show_alert:true});return true}const r=found.rows[0];if(r.kind!=="deposit"||!/^[a-fA-F0-9]{64}$/.test(r.txid||"")){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Некорректная заявка",show_alert:true});return true}const col=r.purpose==="insurance"?"insurance_balance":"working_balance";await client.query("UPDATE users SET "+col+"="+col+"+$1 WHERE id=$2",[r.amount,r.user_id]);await client.query("UPDATE demo_requests SET status='approved',admin_note='TXID проверен администратором в TRONSCAN',reviewed_at=now() WHERE id=$1",[id]);confirmedUserId=r.user_id;confirmedPurpose=r.purpose;confirmedAmount=r.amount;await client.query("COMMIT");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Зачислено"});await telegramCall("sendMessage",{chat_id:q.message.chat.id,text:"✅ Заявка #"+id+" одобрена. Баланс пользователя обновлён."});try{await notifyTelegramUser(confirmedUserId,"✅ Пополнение #"+id+" одобрено. На ваш "+(confirmedPurpose==="insurance"?"страховой депозит":"рабочий баланс")+" зачислено "+Number(confirmedAmount).toLocaleString("ru-RU")+" USDT.")}catch(e){console.error("Approved deposit notification failed:",e.message);await telegramCall("sendMessage",{chat_id:q.message.chat.id,text:"⚠️ Личное уведомление пользователю не доставлено: "+e.message})}}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}return true}
 app.post("/telegram/webhook",async(req,res)=>{if(req.get("x-telegram-bot-api-secret-token")!==telegramSecret())return res.sendStatus(403);res.sendStatus(200);try{if(req.body?.callback_query&&await handleTelegramConfirm(req.body))return;await handleTelegramUpdate(req.body||{})}catch(e){console.error("Telegram update error:",e.message)}});
 async function setupTelegramWebhook(){if(!process.env.TELEGRAM_BOT_TOKEN_2||!process.env.ADMIN_TELEGRAM_ID_2)return;const url="https://nexo-pay-api.onrender.com/telegram/webhook";try{await telegramCall("setWebhook",{url,secret_token:telegramSecret(),allowed_updates:["message","callback_query"],drop_pending_updates:false});await telegramCall("setChatMenuButton",{menu_button:{type:"web_app",text:"Открыть",web_app:{url:MINI_APP_URL}}});await telegramCall("setMyName",{name:"SOLANKS PAY"});await telegramCall("setMyDescription",{description:"Платформа для управления балансом, пополнения, вывода средств и поддержки пользователей."});await telegramCall("setMyShortDescription",{short_description:"Управление балансом, пополнение и вывод средств."});await telegramCall("setMyCommands",{scope:{type:"default"},commands:[{command:"start",description:"Запустить бота"},{command:"profile",description:"Открыть профиль"},{command:"app",description:"Открыть приложение"}]});await telegramCall("setMyCommands",{scope:{type:"chat",chat_id:Number(process.env.ADMIN_TELEGRAM_ID_2)},commands:[{command:"start",description:"Панель администратора"},{command:"stats",description:"Статистика за 7/14/30 дней"},{command:"users",description:"Последние зарегистрированные пользователи"},{command:"user",description:"Найти пользователя по UID или email"},{command:"give",description:"Начислить баланс"},{command:"orderdone",description:"Подтвердить оплату ордера"}, {command:"ordercancel",description:"Отменить ордер"},{command:"turnover",description:"Установить оборот в рублях"},{command:"help",description:"Команды администратора"}]});if(process.env.TELEGRAM_AVATAR_BASE64){try{const identity=await telegramCall("getMe",{});console.log("Telegram token identity: @"+String(identity.username||"unknown"));if(true){const avatar=Buffer.from(process.env.TELEGRAM_AVATAR_BASE64,"base64");const form=new FormData();form.append("photo",JSON.stringify({type:"static",photo:"attach://avatar"}));form.append("avatar",new Blob([avatar],{type:"image/jpeg"}),"vantex-avatar.jpg");const response=await fetch("https://api.telegram.org/bot"+process.env.TELEGRAM_BOT_TOKEN_2+"/setMyProfilePhoto",{method:"POST",body:form});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.description||String(response.status));console.log("Telegram bot profile photo updated successfully")}}catch(photoError){console.error("Telegram profile photo update failed; webhook setup continues:",photoError.message)}};console.log("Telegram webhook and admin commands configured")}catch(e){console.error("Telegram webhook setup failed:",e.message)}}
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"Внутренняя ошибка сервера"})});
