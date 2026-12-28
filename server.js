@@ -202,7 +202,7 @@ app.post("/api/auth/register", async (req,res,next) => {
     const q=await pool.query("INSERT INTO users(email,display_name,password_hash,approval_status,telegram_id,telegram_username) VALUES($1,$2,$3,'pending',$4,$5) RETURNING id,email,display_name,role,approval_status,telegram_id,telegram_username",[email,name,passHash,telegramId,telegramUsername]);
     notifyTelegramNewUser(q.rows[0]).catch(err=>console.error("Telegram new-user notification failed:",err.message));
     res.status(201).json({user:q.rows[0],pendingApproval:true,message:"Регистрация отправлена администратору. Доступ откроется после одобрения."});
-  } catch(e) { if(e.code==="23505") return res.status(409).json({error:"Этот email уже зарегистрирован"}); next(e); }
+  } catch(e) { if(e.code==="23505"&&e.constraint==="users_email_key") return res.status(409).json({error:"Этот email уже зарегистрирован"}); if(e.code==="23505"&&e.constraint==="users_telegram_id_key") return res.status(409).json({error:"Этот Telegram уже привязан к существующему аккаунту. Войдите в него или обратитесь в поддержку для восстановления доступа."}); next(e); }
 });
 app.post("/api/auth/login", async (req,res,next) => {
   try {
