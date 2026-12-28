@@ -605,3 +605,19 @@ button{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hero-copy small{display:none}
 .hero-watermark{right:12px;top:-8px;font-size:205px;color:#bceeff12;text-shadow:0 0 28px #1bbaff35}
 @media(max-width:390px){.hero-capital{min-height:174px;padding:20px 17px}.hero-copy strong{font-size:clamp(30px,8vw,38px)}.hero-copy>span{font-size:14px}}
+
+/* SOLANKS PAY — welcome screen refinement */
+.entry-gate{min-height:100svh;min-height:100dvh;display:grid;place-items:center;padding:24px 18px calc(28px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 12%,#0b4b78 0%,#06213b 31%,transparent 65%),radial-gradient(ellipse at 50% 100%,#062443 0%,transparent 55%),#020914}
+.entry-card{position:relative;isolation:isolate;overflow:hidden;width:min(100%,430px);min-height:0;padding:30px 24px 24px;border:1px solid #267caf;border-radius:26px;background:linear-gradient(150deg,#102f4e 0%,#091d33 48%,#061426 100%);box-shadow:inset 0 1px 0 #ffffff20,0 24px 70px #000b,0 0 34px #008dff20}
+.entry-card:before{content:"";position:absolute;z-index:-1;right:-100px;top:-115px;width:260px;height:260px;border:1px solid #43c8ff35;border-radius:50%;box-shadow:0 0 0 22px #35bfff08,0 0 0 48px #35bfff06}
+.entry-card:after{content:"";position:absolute;z-index:-1;right:-50px;bottom:-130px;width:230px;height:230px;border-radius:50%;background:#008cff12;filter:blur(22px)}
+.entry-brand{position:relative;display:flex;align-items:center;gap:13px;font-size:23px;font-weight:950;letter-spacing:-.7px;color:#f4f9ff}
+.entry-brand .appmark{flex:0 0 54px;width:54px;height:54px;border-radius:16px;font-size:35px;font-style:normal;background:linear-gradient(145deg,#57e0ff 0%,#139fe8 48%,#0565c2 100%);box-shadow:inset 0 1px 0 #ffffff70,0 8px 22px #009fff45}
+.entry-brand-name span{color:#55d5ff}
+.entry-title{margin-top:30px;font-size:clamp(29px,7vw,35px);line-height:1.12;font-weight:950;letter-spacing:-.9px;color:#f4f8ff}
+.entry-card>p{margin:14px 0 22px;font-size:16px;line-height:1.5;color:#aec4d9}
+.entry-card .tabs{margin-top:0;gap:6px;padding:5px;border-color:#24577b;border-radius:16px;background:#041326}
+.entry-card .tabs button{min-height:52px;border-radius:12px;font-size:15px;font-weight:850}
+.entry-fields,#entryFields{margin-top:14px}
+.entry-foot{margin-top:24px;padding-top:17px;border-top:1px solid #ffffff12;color:#8daac5;font-size:11px;line-height:1.5;text-align:center}
+@media(max-width:390px){.entry-gate{padding-inline:14px}.entry-card{padding:25px 19px 21px;border-radius:23px}.entry-brand{font-size:21px}.entry-title{margin-top:26px}}
