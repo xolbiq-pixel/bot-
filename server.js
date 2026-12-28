@@ -660,7 +660,7 @@ function telegramAdminKeyboard(){return {keyboard:[[{text:"📊 Статисти
 async function telegramAdminMenu(chatId){await telegramCall("sendMessage",{chat_id:chatId,text:"👑 <b>Панель администратора сервис</b>\n\nВыберите действие кнопкой:",parse_mode:"HTML",reply_markup:telegramAdminKeyboard()});}
 
 async function handleTelegramUpdate(update){
- const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");
+ const adminId=telegramAdminChatId();
  if(update.callback_query){
   const q=update.callback_query,chatId=q.message?.chat?.id,fromId=String(q.from?.id||"");
   const publicAction=String(q.data||"");
@@ -775,7 +775,7 @@ async function handleTelegramUpdate(update){
   if(incomingCommand==="/profile"){
    await telegramCall("sendMessage",{chat_id:chat,text:"Ваш профиль и балансы доступны в личном кабинете сервис.",reply_markup:{inline_keyboard:[[{text:"Открыть профиль",web_app:{url:MINI_APP_URL}}]]}});
   } else if(incomingCommand==="/start"||incomingCommand==="/app"){
-   await telegramCall("sendMessage",{chat_id:chat,text:"👋 <b>Добро пожаловать в сервис!</b>\n\nВаш личный платёжный кабинет теперь доступен прямо в Telegram.\n\n💳 Управление балансом\n⚡ Пополнение и вывод средств\n📊 История операций\n🔐 Безопасные сделки\n💬 Поддержка пользователей\n\nНажмите кнопку ниже, чтобы открыть платформу.",parse_mode:"HTML",reply_markup:{inline_keyboard:[[{text:"🚀 Открыть сервис",web_app:{url:MINI_APP_URL}}],[{text:"👤 Профиль",callback_data:"vtx_public_profile"},{text:"💬 Помощь",callback_data:"vtx_public_help"}]]}});
+   await telegramCall("sendMessage",{chat_id:chat,text:"👋 <b>Добро пожаловать в SOLANKS PAY!</b>\n\nЧтобы получать личные уведомления о пополнениях, выводах и статусах заявок прямо сюда в Telegram:\n\n1. Нажмите «Открыть SOLANKS PAY».\n2. Войдите в свой существующий аккаунт или зарегистрируйтесь.\n3. Telegram привяжется автоматически — вручную вводить ID не нужно.\n\nПосле привязки бот сможет отправлять уведомления в этот чат.",parse_mode:"HTML",reply_markup:{inline_keyboard:[[{text:"🚀 Открыть SOLANKS PAY",web_app:{url:MINI_APP_URL}}],[{text:"👤 Профиль",callback_data:"vtx_public_profile"},{text:"💬 Помощь",callback_data:"vtx_public_help"}]]}});
   }
   return;
  }
