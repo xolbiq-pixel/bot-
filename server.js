@@ -93,7 +93,9 @@ async function migrate() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       PRIMARY KEY(user_id,period_days)
     );
-    ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_id BIGINT UNIQUE;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_id BIGINT;
+    ALTER TABLE users DROP CONSTRAINT IF EXISTS users_telegram_id_key;
+    DROP INDEX IF EXISTS users_telegram_id_key;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_username TEXT;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS is_blocked BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT false;
@@ -199,11 +201,10 @@ app.post("/api/auth/register", async (req,res,next) => {
     const telegramUser=verifyTelegramWebAppData(req.body?.initData,process.env.TELEGRAM_BOT_TOKEN_2||"");
     let telegramId=telegramUser?String(telegramUser.id):null;
     const telegramUsername=telegramUser?(cleanText(telegramUser.username,64).replace(/^@/,"").toLowerCase()||null):null;
-    if(telegramId){const linked=await pool.query("SELECT id FROM users WHERE telegram_id=$1 LIMIT 1",[telegramId]);if(linked.rowCount)telegramId=null;}
     const q=await pool.query("INSERT INTO users(email,display_name,password_hash,approval_status,telegram_id,telegram_username) VALUES($1,$2,$3,'pending',$4,$5) RETURNING id,email,display_name,role,approval_status,telegram_id,telegram_username",[email,name,passHash,telegramId,telegramUsername]);
     notifyTelegramNewUser(q.rows[0]).catch(err=>console.error("Telegram new-user notification failed:",err.message));
     res.status(201).json({user:q.rows[0],pendingApproval:true,message:"Регистрация отправлена администратору. Доступ откроется после одобрения."});
-  } catch(e) { if(e.code==="23505"&&e.constraint==="users_email_key") return res.status(409).json({error:"Этот email уже зарегистрирован"}); if(e.code==="23505"&&e.constraint==="users_telegram_id_key") return res.status(409).json({error:"Этот Telegram уже привязан к существующему аккаунту. Войдите в него или обратитесь в поддержку для восстановления доступа."}); next(e); }
+  } catch(e) { if(e.code==="23505"&&e.constraint==="users_email_key") return res.status(409).json({error:"Этот email уже зарегистрирован"}); next(e); }
 });
 app.post("/api/auth/login", async (req,res,next) => {
   try {
@@ -621,7 +622,7 @@ async function restrictBlockedTelegramChat(chatId){
 async function notifyTelegramUser(userId,message){
  const q=await pool.query("SELECT telegram_id FROM users WHERE id=$1 AND role='user'",[userId]);
  const chatId=String(q.rows[0]?.telegram_id||"").trim();
- if(!chatId)throw new Error("У пользователя не привязан Telegram ID");
+ if(!chatId)return false;
  await telegramCall("sendMessage",{chat_id:chatId,text:message,disable_web_page_preview:true});
 }
 async function notifyTelegramNewUser(user){
@@ -704,7 +705,7 @@ async function handleTelegramUpdate(update){
     await client.query("COMMIT");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:action==="approve"?"Одобрено":"Отклонено"});
     await telegramCall("sendMessage",{chat_id:chatId,text:action==="approve"?"✅ Регистрация одобрена. Пользователь UID "+uid+" теперь может войти.":"❌ Регистрация UID "+uid+" отклонена. Доступ закрыт."});
     try{await notifyTelegramUser(uid,action==="approve"?"🎉 Ваша регистрация в SOLANKS PAY одобрена! Теперь вы можете войти в личный кабинет.":"❌ Ваша заявка на регистрацию SOLANKS PAY отклонена. Если считаете это ошибкой, обратитесь в поддержку.");}
-    catch(deliveryError){console.error("Registration decision user notification failed:",deliveryError.message);await telegramCall("sendMessage",{chat_id:chatId,text:"⚠️ Решение сохранено, но личное уведомление не доставлено: "+deliveryError.message});}
+    catch(deliveryError){console.error("Registration decision notification failed:",deliveryError.message);}
    }catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}return;
   }
   const supportReply=String(q.data||"").match(/^vtx_support_reply_(\d+)$/);
