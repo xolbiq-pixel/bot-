@@ -638,3 +638,6 @@ button{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .deal-take{transition:filter .2s ease,transform .2s ease,box-shadow .2s ease;box-shadow:0 5px 18px #008dff30}
 .deal-take:active{transform:scale(.97);filter:brightness(1.15)}
 @media(prefers-reduced-motion:reduce){.shell:before,.page.active,.hero-capital,.hero-capital:after,.wallet-hero:after{animation:none!important}.hero-capital,.wallet-hero,.deal-card,.panel,.request,.profile-card,.security-card,.support-card{transition:none!important}}
+
+/* Secure Telegram admin access */
+.appbar-actions{display:flex;align-items:center;gap:12px}.admin-login-btn{border:1px solid #247aa8;background:linear-gradient(120deg,#0b2d49,#0b1c2d);color:#8ce5ff;border-radius:10px;padding:8px 11px;font-size:11px;font-weight:800;white-space:nowrap}.admin-login-btn:disabled{opacity:.6}.appbar-caption{white-space:nowrap}@media(max-width:480px){.appbar-actions{gap:7px}.appbar-caption{display:none}.admin-login-btn{font-size:10px;padding:8px 9px}}
