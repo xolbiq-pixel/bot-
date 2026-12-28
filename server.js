@@ -352,6 +352,31 @@ function verifyTelegramWebAppData(initData, botToken) {
     return user;
   } catch { return null; }
 }
+app.post("/api/admin/webapp-login",async(req,res,next)=>{
+ try{
+  const botToken=process.env.TELEGRAM_BOT_TOKEN_2||"";
+  const allowed=[process.env.ADMIN_TELEGRAM_ID_2,process.env.ADMIN_TELEGRAM_ID].map(x=>String(x||"").trim()).filter(x=>/^\\d+$/.test(x));
+  const tg=verifyTelegramWebAppData(req.body?.initData,botToken);
+  if(!tg)return res.status(401).json({error:"Не удалось подтвердить Telegram. Откройте SOLANKS PAY через официального бота."});
+  const telegramId=String(tg.id);
+  if(!allowed.includes(telegramId))return res.status(403).json({error:"Этот Telegram-аккаунт не имеет прав главного администратора."});
+  const displayName=[tg.first_name,tg.last_name].filter(Boolean).join(" ")||"SOLANKS PAY Admin";
+  let q=await pool.query("SELECT id,email,display_name,role FROM users WHERE telegram_id=$1",[telegramId]);
+  let admin;
+  if(q.rowCount){
+   const upd=await pool.query("UPDATE users SET role='admin',approval_status='approved',is_blocked=false,is_deleted=false,display_name=$1 WHERE id=$2 RETURNING id,email,display_name,role",[displayName,q.rows[0].id]);
+   admin=upd.rows[0];
+  }else{
+   const email="telegram-"+telegramId+"@admin.invalid";
+   const password=await bcrypt.hash(crypto.randomBytes(48).toString("hex"),12);
+   const ins=await pool.query("INSERT INTO users(email,display_name,password_hash,role,telegram_id,approval_status) VALUES($1,$2,$3,'admin',$4,'approved') RETURNING id,email,display_name,role",[email,displayName,password,telegramId]);
+   admin=ins.rows[0];
+  }
+  const token=crypto.randomBytes(32).toString("base64url");
+  await pool.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '12 hours')",[hashToken(token),admin.id]);
+  res.json({user:admin,token});
+ }catch(e){next(e)}
+});
 app.post("/api/access/check",async(req,res,next)=>{
  try{
   const user=verifyTelegramWebAppData(req.body?.initData,process.env.TELEGRAM_BOT_TOKEN_2||"");
