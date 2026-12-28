@@ -701,6 +701,7 @@ async function handleTelegramUpdate(update){
     else{result=await client.query("UPDATE users SET approval_status='rejected',is_blocked=true WHERE id=$1 RETURNING id",[uid]);/* Keep sessions so rejected accounts receive 403 on app access. */}
     await client.query("COMMIT");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:action==="approve"?"Одобрено":"Отклонено"});
     await telegramCall("sendMessage",{chat_id:chatId,text:action==="approve"?"✅ Регистрация одобрена. Пользователь UID "+uid+" теперь может войти.":"❌ Регистрация UID "+uid+" отклонена. Доступ закрыт."});
+    if(action==="approve"){try{await notifyTelegramUser(uid,"✅ Администратор одобрил вашу заявку на регистрацию SOLANKS PAY. Теперь вы можете войти в личный кабинет.")}catch(deliveryError){console.error("Registration approval notification not delivered:",deliveryError.message)}}
    }catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}return;
   }
   const supportReply=String(q.data||"").match(/^vtx_support_reply_(\d+)$/);
