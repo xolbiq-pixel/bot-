@@ -883,3 +883,16 @@ body{position:relative!important;isolation:auto!important;background:
  .hero-copy strong em{font-size:15px!important}
 }
 @media(prefers-reduced-motion:reduce){.hero-capital:before{animation:none!important}}
+
+/* Auth screen isolation: never expose the app beneath registration/login */
+html,body{min-height:100%;background:#020916!important}
+body.auth-open{overflow:hidden!important;background:#020916!important}
+#entryRoot{position:fixed!important;inset:0!important;z-index:5000!important;display:block;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;background:
+ radial-gradient(ellipse at 50% 12%,#0d426a 0%,transparent 48%),
+ radial-gradient(ellipse at 12% 78%,#07345b55 0%,transparent 38%),
+ linear-gradient(180deg,#041326 0%,#020916 72%,#020713 100%)!important}
+#entryRoot[style*="display: none"]{display:none!important}
+#entryRoot .entry-gate{width:100%!important;min-height:100dvh!important;display:grid!important;place-items:center!important;padding:28px 18px calc(32px + env(safe-area-inset-bottom))!important;background:transparent!important}
+#entryRoot .entry-card{width:min(100%,430px)!important;margin:auto!important;flex:none!important;background:linear-gradient(145deg,#102d4bfa,#061629fa)!important;border:1px solid #2b83b6!important;box-shadow:0 24px 70px #000b,0 0 42px #008bd522,inset 0 1px #ffffff18!important}
+body.auth-open main.shell,body.auth-open .bottom{display:none!important}
+@media(max-height:700px){#entryRoot .entry-gate{place-items:start center!important;padding-top:24px!important;padding-bottom:30px!important}}
