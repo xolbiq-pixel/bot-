@@ -668,3 +668,52 @@ body{background:radial-gradient(ellipse at 50% 0%,#10395c 0,transparent 38%),rad
 @keyframes solanksShine{0%,55%{transform:translateX(-70%)}85%,100%{transform:translateX(70%)}}
 @media(hover:hover){.shortcut:hover,.mini-stat:hover{transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.page.active,.hero-capital,.hero-capital:before{animation:none!important}.mini-stat,.shortcut,.template-panel,.panel,.deal-card,.request,.profile-card,.security-card,.support-card,.btn,.deal-take{transition:none!important}}
+
+/* SOLANKS PAY — premium admin, support and order activity */
+.admin-profile-panel{position:relative;overflow:hidden;padding:20px;margin:18px 0;border:1px solid #269bd8;border-radius:22px;background:radial-gradient(circle at 92% 8%,#1677a944,transparent 34%),linear-gradient(145deg,#102f4c,#07182a 72%);box-shadow:0 14px 36px #008ee522,inset 0 1px 0 #ffffff20}
+.admin-profile-panel[hidden]{display:none}
+.admin-profile-top{display:flex;align-items:center;gap:12px}
+.admin-crown{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#1ba9e8,#07538c);font-size:26px;color:#d9f6ff;box-shadow:0 0 24px #10aaff40}
+.admin-profile-top div{display:grid;gap:3px;flex:1}
+.admin-profile-top small{font-size:9px;letter-spacing:.16em;color:#66d5ff;font-weight:900}
+.admin-profile-top b{font-size:16px;color:#f4faff}
+.admin-profile-top span:not(.admin-live){font-size:11px;color:#9eb8d0}
+.admin-live,.support-live{display:flex;align-items:center;gap:6px;border:1px solid #2376a2;border-radius:30px;padding:7px 9px;color:#8ce4ff;font-size:9px;font-weight:900;letter-spacing:.08em}
+.admin-live i,.support-live i{width:6px;height:6px;border-radius:50%;background:#37e6a0;box-shadow:0 0 10px #37e6a0}
+.admin-profile-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 12px}
+.admin-profile-metrics div{padding:13px;border-radius:14px;background:#04142699;border:1px solid #ffffff14;display:grid;gap:5px}
+.admin-profile-metrics small{font-size:11px;color:#9bb4cc}
+.admin-profile-metrics b{font-size:20px;color:#eaf8ff;font-variant-numeric:tabular-nums}
+.admin-profile-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.admin-profile-actions button{border:1px solid #277cac;border-radius:12px;padding:12px 10px;background:#0b2942;color:#bcecff;font-weight:800;font-size:11px;text-align:left}
+.admin-profile-actions button span{float:right}
+.support-intro{display:flex;align-items:center;gap:13px;margin:8px 0 18px;padding:17px;border-radius:20px;border:1px solid #205b83;background:radial-gradient(circle at 0 50%,#0b83ba33,transparent 50%),linear-gradient(135deg,#0d2943,#07182a);box-shadow:0 12px 28px #0003}
+.support-orb{width:48px;height:48px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#16b9ff,#07548b);color:white;font-size:25px;box-shadow:0 0 24px #12aaff44}
+.support-intro div{display:grid;gap:4px;flex:1}
+.support-intro div b{font-size:16px;color:#effaff}
+.support-intro div small{font-size:11px;line-height:1.45;color:#9eb8d0}
+.support-panel{border-radius:23px;background:linear-gradient(145deg,#0b2238,#061626);border-color:#24638d;box-shadow:0 18px 40px #0004,inset 0 1px 0 #ffffff14}
+.chat{padding:14px;min-height:260px;max-height:48vh;overflow:auto;border:1px solid #20577d;border-radius:18px;background:radial-gradient(ellipse at 50% 0%,#0a2b47 0,transparent 65%),#041321;scroll-behavior:smooth}
+.bubble{max-width:86%;padding:13px 15px;border-radius:17px;margin:10px 0;box-shadow:0 6px 16px #0003;animation:solanksPageIn .25s ease both}
+.bubble.mine{margin-left:auto;border:1px solid #237db0;background:linear-gradient(145deg,#10456b,#0a2d49);border-bottom-right-radius:5px}
+.bubble.theirs{margin-right:auto;border:1px solid #245675;background:linear-gradient(145deg,#102a40,#0a1d30);border-bottom-left-radius:5px}
+.bubble b{display:block;color:#78dcff;font-size:11px;margin-bottom:7px}
+.bubble div{color:#eaf5ff;line-height:1.45;overflow-wrap:anywhere}
+.bubble small{display:block;color:#8ca8c2;font-size:10px;margin-top:8px}
+.support-panel .field textarea{min-height:112px;border-radius:16px;background:#041321;border-color:#235b80}
+.support-send{width:100%;border-radius:15px}
+.recent-orders{display:grid;gap:9px}
+.recent-order{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #1e5276;border-radius:16px;background:linear-gradient(135deg,#0c2942,#07182a);box-shadow:0 8px 20px #0003;animation:solanksPageIn .28s ease both}
+.recent-order-icon{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;border-radius:12px;background:#0c684e;color:#73ffc0;border:1px solid #20bd87;font-size:18px;font-weight:900}
+.recent-order-copy{display:grid;gap:4px;flex:1;min-width:0}
+.recent-order-copy b{font-size:12px;color:#eaf7ff}
+.recent-order-copy small{font-size:10px;color:#91aac3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent-order>strong{font-size:13px;color:#72f4b4;white-space:nowrap;font-variant-numeric:tabular-nums}
+.recent-empty{padding:22px;text-align:center;border:1px dashed #285c7e;border-radius:16px;color:#91aac3;background:#07182a}
+.hero-capital{min-height:230px;border-radius:28px;padding:27px;background:radial-gradient(circle at 82% 18%,#1da9ef30,transparent 35%),linear-gradient(135deg,#16466b 0%,#0b2d4d 52%,#061a30 100%);box-shadow:0 18px 44px #008bd52c,inset 0 1px 0 #ffffff33}
+.hero-copy{position:relative;z-index:1}
+.hero-copy strong{font-size:clamp(38px,10vw,58px);letter-spacing:-.05em}
+.hero-watermark{opacity:.08;right:18px;top:10px;font-size:190px}
+.home-statistics{border-radius:24px;padding:20px;background:linear-gradient(145deg,#0b2239,#061525)}
+@media(max-width:390px){.admin-profile-actions{grid-template-columns:1fr}.admin-profile-top b{font-size:14px}.admin-live{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.bubble,.recent-order{animation:none!important}}
