@@ -47,6 +47,16 @@ async function migrate() {
       reserved_balance NUMERIC(18,2) NOT NULL DEFAULT 0 CHECK (reserved_balance >= 0),
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS telegram_subscribers (
+      chat_id BIGINT PRIMARY KEY,
+      telegram_user_id BIGINT,
+      username TEXT,
+      first_name TEXT,
+      last_name TEXT,
+      chat_type TEXT NOT NULL DEFAULT 'private',
+      last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS telegram_subscribers_seen_idx ON telegram_subscribers(last_seen_at DESC);
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY,
       user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -659,11 +669,11 @@ async function telegramCreditBalance(chatId,uid,account,amount,note){const clien
 const telegramBroadcastState = new Map();
 let telegramBroadcastRunning = false;
 async function runTelegramBroadcast(chatId, message) {
- const recipients = await pool.query("SELECT DISTINCT telegram_id FROM users WHERE role='user' AND is_deleted=false AND is_blocked=false AND telegram_id IS NOT NULL ORDER BY telegram_id");
+ const recipients = await pool.query("SELECT chat_id FROM telegram_subscribers WHERE chat_type='private' UNION SELECT telegram_id AS chat_id FROM users WHERE role='user' AND is_deleted=false AND is_blocked=false AND telegram_id IS NOT NULL ORDER BY chat_id");
  let sent=0, failed=0;
  for (const row of recipients.rows) {
-  try { await telegramCall("sendMessage",{chat_id:String(row.telegram_id),text:message,disable_web_page_preview:true}); sent++; }
-  catch(error) { failed++; console.error("Broadcast delivery failed for chat",String(row.telegram_id),error.message); }
+  try { await telegramCall("sendMessage",{chat_id:String(row.chat_id),text:message,disable_web_page_preview:true}); sent++; }
+  catch(error) { failed++; console.error("Broadcast delivery failed for chat",String(row.chat_id),error.message); }
   await new Promise(resolve=>setTimeout(resolve,45));
  }
  await telegramCall("sendMessage",{chat_id:chatId,text:"📢 Рассылка завершена.\n\nПолучателей в списке: "+recipients.rowCount+"\nДоставлено: "+sent+"\nНе доставлено: "+failed,reply_markup:telegramAdminKeyboard()});
@@ -676,6 +686,7 @@ async function handleTelegramUpdate(update){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");
  if(update.callback_query){
   const q=update.callback_query,chatId=q.message?.chat?.id,fromId=String(q.from?.id||"");
+  if(q.message?.chat?.type==="private" && fromId && fromId!==adminId){await pool.query("INSERT INTO telegram_subscribers(chat_id,telegram_user_id,username,first_name,last_name,chat_type,last_seen_at) VALUES($1,$2,$3,$4,$5,'private',now()) ON CONFLICT(chat_id) DO UPDATE SET telegram_user_id=EXCLUDED.telegram_user_id,username=EXCLUDED.username,first_name=EXCLUDED.first_name,last_name=EXCLUDED.last_name,last_seen_at=now()",[String(chatId),fromId,q.from.username||null,q.from.first_name||null,q.from.last_name||null]);}
   const publicAction=String(q.data||"");
   if(fromId!==adminId){
    const blocked=await pool.query("SELECT is_blocked,is_deleted FROM users WHERE telegram_id=$1",[fromId]);
@@ -797,6 +808,7 @@ async function handleTelegramUpdate(update){
  if(!update.message)return;
  const fromId=String(update.message.from?.id||"");
  const chat=update.message.chat.id,t=String(update.message.text||"").trim();
+ if(update.message.chat.type==="private" && fromId && fromId!==adminId){await pool.query("INSERT INTO telegram_subscribers(chat_id,telegram_user_id,username,first_name,last_name,chat_type,last_seen_at) VALUES($1,$2,$3,$4,$5,'private',now()) ON CONFLICT(chat_id) DO UPDATE SET telegram_user_id=EXCLUDED.telegram_user_id,username=EXCLUDED.username,first_name=EXCLUDED.first_name,last_name=EXCLUDED.last_name,last_seen_at=now()",[String(chat),fromId,update.message.from?.username||null,update.message.from?.first_name||null,update.message.from?.last_name||null]);}
  if(!t)return;
  const blockedTelegramUser=await pool.query("SELECT is_blocked,is_deleted FROM users WHERE telegram_id=$1",[fromId]);
  if(blockedTelegramUser.rowCount&&(blockedTelegramUser.rows[0].is_blocked||blockedTelegramUser.rows[0].is_deleted)){await restrictBlockedTelegramChat(chat);return;}
@@ -813,7 +825,7 @@ async function handleTelegramUpdate(update){
   if(t==="/cancel"){telegramBroadcastState.delete(String(chat));await telegramCall("sendMessage",{chat_id:chat,text:"Рассылка отменена.",reply_markup:telegramAdminKeyboard()});return;}
   if(!t||t.length>3500){await telegramCall("sendMessage",{chat_id:chat,text:"Текст должен содержать от 1 до 3500 символов. Отправьте сообщение ещё раз или /cancel для отмены."});return;}
   telegramBroadcastState.set(String(chat),{status:"draft",text:t});
-  await telegramCall("sendMessage",{chat_id:chat,text:"📢 Предпросмотр рассылки\n\n"+t+"\n\nОтправить это сообщение всем активным пользователям с привязанным Telegram?",reply_markup:{inline_keyboard:[[{text:"✅ Отправить всем",callback_data:"vtx_broadcast_send"},{text:"✖️ Отменить",callback_data:"vtx_broadcast_cancel"}]]}});
+  await telegramCall("sendMessage",{chat_id:chat,text:"📢 Предпросмотр рассылки\n\n"+t+"\n\nОтправить это сообщение всем пользователям, которые запускали бота и доступны для сообщений?",reply_markup:{inline_keyboard:[[{text:"✅ Отправить всем",callback_data:"vtx_broadcast_send"},{text:"✖️ Отменить",callback_data:"vtx_broadcast_cancel"}]]}});
   return;
  }
  if(update.message.reply_to_message){
