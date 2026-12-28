@@ -271,20 +271,21 @@ app.post("/api/admin/orders/take",auth,mainAdminAuth,async(req,res,next)=>{const
  }catch(e){await client.query("ROLLBACK");next(e)}finally{client.release()}});
 app.get("/api/my/stats",auth,async(req,res,next)=>{try{
  const uid=req.user.id;
- const [legacy,events,orders,requests,turnover]=await Promise.all([
+ const [legacy,events,orders]=await Promise.all([
   pool.query("SELECT total,processing,completed,turnover_rub FROM admin_order_stats WHERE user_id=$1",[uid]),
   pool.query("SELECT COUNT(*)::int AS total,COALESCE(SUM(amount_rub),0)::numeric(18,2) AS turnover FROM admin_order_events WHERE user_id=$1",[uid]),
-  pool.query("SELECT COUNT(*) FILTER(WHERE status IN ('claimed','completed'))::int AS total,COUNT(*) FILTER(WHERE status='claimed')::int AS processing,COUNT(*) FILTER(WHERE status='completed')::int AS completed,COALESCE(SUM(amount_rub) FILTER(WHERE status IN ('claimed','completed')),0)::numeric(18,2) AS turnover FROM public_orders WHERE claimed_by=$1",[uid]),
-  pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE status IN ('pending','reviewing'))::int AS processing,COUNT(*) FILTER(WHERE status IN ('approved','completed'))::int AS completed FROM demo_requests WHERE user_id=$1",[uid]),
-  pool.query("SELECT period_days,amount_rub FROM user_turnover WHERE user_id=$1",[uid])
+  pool.query("SELECT COUNT(*) FILTER(WHERE status IN ('claimed','completed'))::int AS total,COUNT(*) FILTER(WHERE status='claimed')::int AS processing,COUNT(*) FILTER(WHERE status='completed')::int AS completed,COALESCE(SUM(amount_rub) FILTER(WHERE status IN ('claimed','completed')),0)::numeric(18,2) AS turnover FROM public_orders WHERE claimed_by=$1",[uid])
  ]);
- const l=legacy.rows[0]||{total:0,processing:0,completed:0,turnover_rub:0},e=events.rows[0],o=orders.rows[0],r=requests.rows[0];
- const total=Math.max(Number(l.total||0),Number(e.total||0)+Number(o.total||0))+Number(r.total||0);
- const processing=Number(o.processing||0)+Number(r.processing||0);
- const completed=Math.max(Number(l.completed||0),Number(e.total||0)+Number(o.completed||0))+Number(r.completed||0);
- const period30=Number(turnover.rows.find(x=>Number(x.period_days)===30)?.amount_rub||0);
- const turnoverRub=Math.max(Number(l.turnover_rub||0),Number(e.turnover||0)+Number(o.turnover||0),period30);
+ const l=legacy.rows[0]||{total:0,processing:0,completed:0,turnover_rub:0},e=events.rows[0],o=orders.rows[0];
+ const total=Math.max(Number(l.total||0),Number(e.total||0)+Number(o.total||0));
+ const completed=Math.max(Number(l.completed||0),Number(e.total||0)+Number(o.completed||0));
+ const processing=Number(o.processing||0)+Math.max(0,Number(l.processing||0));
+ const turnoverRub=Math.max(Number(l.turnover_rub||0),Number(e.turnover||0)+Number(o.turnover||0));
  res.json({total,processing,completed,turnoverRub,successRate:total?Math.round(completed/total*100):0});
+}catch(e){next(e)}});
+app.get("/api/my/order-events",auth,async(req,res,next)=>{try{
+ const q=await pool.query("SELECT id,order_key,amount_rub,created_at FROM admin_order_events WHERE user_id=$1 ORDER BY created_at DESC,id DESC LIMIT 8",[req.user.id]);
+ res.json({items:q.rows});
 }catch(e){next(e)}});
 app.get("/api/requests",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,kind,purpose,amount,network,wallet_address,txid,status,admin_note,reviewed_at,created_at FROM demo_requests WHERE user_id=$1 ORDER BY id DESC",[req.user.id]);res.json({items:q.rows})}catch(e){next(e)}});
 app.post("/api/requests",auth,async(req,res,next)=>{
