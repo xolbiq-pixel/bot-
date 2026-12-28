@@ -471,7 +471,9 @@ app.patch("/api/admin/users/:id/status",auth,adminAuth,async(req,res,next)=>{
       const q=await client.query("UPDATE users SET is_blocked=$1 WHERE id=$2 AND role='user' AND is_deleted=false RETURNING id,is_blocked,telegram_id,telegram_username",[blocked,uid]);
       if(!q.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Активный пользователь не найден"});}
       if(blocked) await client.query("DELETE FROM sessions WHERE user_id=$1",[uid]);
-      await client.query("COMMIT");res.json({ok:true,user:q.rows[0]});
+      await client.query("COMMIT");
+      if(q.rows[0].telegram_id){try{await telegramCall("sendMessage",{chat_id:String(q.rows[0].telegram_id),text:blocked?"⛔ Доступ к аккаунту SOLANKS PAY закрыт администратором. По вопросам обратитесь в поддержку.":"✅ Доступ к аккаунту SOLANKS PAY восстановлен. Вы снова можете пользоваться сервисом."})}catch(deliveryError){console.error("Admin access notification failed:",deliveryError.message)}}
+      res.json({ok:true,user:q.rows[0]});
     } catch(e){await client.query("ROLLBACK");throw e} finally{client.release()}
   } catch(e){next(e)}
 });
@@ -531,6 +533,10 @@ app.patch("/api/admin/requests/:id",auth,adminAuth,async(req,res,next)=>{
       await client.query("UPDATE demo_requests SET status='completed',txid=$1,admin_note=$2,reviewed_by=$3,reviewed_at=now(),balance_reserved=false WHERE id=$4",[payoutTxid,note,req.user.id,r.id]);
     }else{await client.query("ROLLBACK");return res.status(400).json({error:"Неизвестное действие"})}
     await client.query("COMMIT");
+    try{
+      const message=action==="approve"?"✅ Пополнение #"+r.id+" одобрено. На ваш "+(r.purpose==="insurance"?"страховой депозит":"рабочий баланс")+" зачислено "+Number(r.amount).toLocaleString("ru-RU")+" USDT.":action==="reject"?"❌ Заявка #"+r.id+" отклонена. Причина: "+(note||"Не указана")+(r.kind==="withdraw"&&r.balance_reserved?" Сумма возвращена на рабочий баланс.":""):"✅ Вывод #"+r.id+" выполнен. TXID: "+cleanText(req.body.payoutTxid,100);
+      await notifyTelegramUser(r.user_id,message);
+    }catch(deliveryError){console.error("Request decision user notification failed:",deliveryError.message)}
     res.json({ok:true,status:action==="approve"?"approved":action==="reject"?"rejected":"completed"});
   }catch(e){await client.query("ROLLBACK");next(e)}finally{client.release()}
 });
