@@ -197,7 +197,7 @@ app.post("/api/auth/register", async (req,res,next) => {
       return res.status(400).json({error:"Укажите имя, корректный email и пароль от 10 символов"});
     const passHash=await bcrypt.hash(password,12);
     const telegramUser=verifyTelegramWebAppData(req.body?.initData,process.env.TELEGRAM_BOT_TOKEN_2||"");
-    const telegramId=telegramUser?String(telegramUser.id):null;
+    let telegramId=telegramUser?String(telegramUser.id):null;
     const telegramUsername=telegramUser?(cleanText(telegramUser.username,64).replace(/^@/,"").toLowerCase()||null):null;
     if(telegramId){
       const existing=await pool.query("SELECT id FROM users WHERE telegram_id=$1 AND role='user' LIMIT 1",[telegramId]);
