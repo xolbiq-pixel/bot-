@@ -717,3 +717,51 @@ body{background:radial-gradient(ellipse at 50% 0%,#10395c 0,transparent 38%),rad
 .home-statistics{border-radius:24px;padding:20px;background:linear-gradient(145deg,#0b2239,#061525)}
 @media(max-width:390px){.admin-profile-actions{grid-template-columns:1fr}.admin-profile-top b{font-size:14px}.admin-live{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.bubble,.recent-order{animation:none!important}}
+ 
+/* SOLANKS PAY — deep-space premium visual system */
+html,body{background:#020713!important}
+body{position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 4%,#0b3153 0%,#06182c 34%,#020713 76%)!important}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.72;background-image:
+ radial-gradient(1.5px 1.5px at 7% 13%,#d7f6ffb8 45%,transparent 70%),
+ radial-gradient(1px 1px at 18% 42%,#9bdfffaa 45%,transparent 70%),
+ radial-gradient(2px 2px at 32% 19%,#ffffff99 45%,transparent 70%),
+ radial-gradient(1px 1px at 47% 67%,#9bdfff99 45%,transparent 70%),
+ radial-gradient(1.5px 1.5px at 62% 28%,#ffffffaa 45%,transparent 70%),
+ radial-gradient(1px 1px at 79% 53%,#a7e7ff99 45%,transparent 70%),
+ radial-gradient(2px 2px at 91% 17%,#ffffff99 45%,transparent 70%),
+ radial-gradient(1px 1px at 88% 82%,#7bcfffaa 45%,transparent 70%),
+ radial-gradient(1px 1px at 24% 88%,#ffffff88 45%,transparent 70%);
+ background-size:330px 390px;animation:solanksStarDrift 75s linear infinite}
+body:after{content:"";position:fixed;inset:-15%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 18% 24%,#075b9250 0%,transparent 34%),radial-gradient(ellipse at 84% 47%,#123c7550 0%,transparent 38%),radial-gradient(ellipse at 52% 92%,#087e9d25 0%,transparent 36%);filter:blur(24px);animation:solanksNebula 22s ease-in-out infinite alternate}
+.shell{background:transparent!important}
+.appbar{background:linear-gradient(180deg,#061629f2,#04101ff0)!important;border-bottom:1px solid #2a83b7!important;box-shadow:0 12px 34px #0008,0 1px #7edbff12!important;backdrop-filter:blur(20px)}
+.hero-capital{min-height:218px!important;padding:25px 23px!important;border-radius:30px!important;background:radial-gradient(circle at 82% 28%,#38bfff55 0%,transparent 22%),radial-gradient(ellipse at 85% 110%,#087cc566 0%,transparent 48%),linear-gradient(135deg,#164a70 0%,#0a2b4a 42%,#06182d 100%)!important;border:1px solid #4bcaff!important;box-shadow:0 20px 55px #008bd533,inset 0 1px #ffffff38,inset 0 -18px 45px #00162c88!important}
+.hero-copy{gap:10px!important}.hero-copy strong{font-size:clamp(34px,9vw,48px)!important;letter-spacing:-1.8px!important;text-shadow:0 5px 28px #00101e99}
+.hero-copy strong em{font-size:.39em!important;letter-spacing:0!important;color:#9be7ff!important}.hero-copy small{font-size:12px!important;color:#c5e3f7!important}
+.hero-watermark{right:13px!important;top:-18px!important;font-size:205px!important;color:#d4f4ff13!important;text-shadow:0 0 50px #44caff45!important}
+.hero-watermark:after{content:"";position:absolute;inset:34% -20% 35% -28%;border:1px solid #9deaff66;border-radius:50%;transform:rotate(-25deg);box-shadow:0 0 20px #28bfff44}
+.home-coin{border-color:#65d5ff66!important;background:#04182bd9!important;box-shadow:inset 0 1px #ffffff19,0 5px 20px #00101e55}
+.home-mini-stats{gap:12px!important}
+.mini-stat{min-height:88px!important;border-radius:22px!important;background:linear-gradient(145deg,#102f4bdf,#071a2fef)!important;border:1px solid #2a79a5!important;box-shadow:0 12px 28px #0005,inset 0 1px #ffffff18!important}
+.shortcut{min-height:112px!important;border-radius:23px!important;background:linear-gradient(150deg,#123755ed,#07182bed)!important;border:1px solid #2c83b1!important;box-shadow:0 12px 30px #0005,inset 0 1px #ffffff1b!important}
+.shortcut-icon{border-radius:18px!important;background:linear-gradient(145deg,#0d3d5d,#06243d)!important;border:1px solid #26b7f5!important;box-shadow:0 0 24px #08a9ef33,inset 0 1px #ffffff25!important}
+.template-panel,.panel,.home-statistics,.turnover-card,.deal-balance,.wallet-hero,.insurance-hero,.profile-card,.support-card,.request,.security-card,.item,.recent-order{border:1px solid #286d98!important;background:linear-gradient(145deg,#0b2138f2,#061426f5)!important;box-shadow:0 16px 38px #0005,inset 0 1px #ffffff12!important;border-radius:23px!important}
+.home-statistics{padding:21px!important}.panel-title{padding-bottom:14px!important;border-bottom:1px solid #2b5270!important}
+.metric-row{min-height:57px!important;border-bottom-color:#1b3d59!important}.metric-row:last-child{border-bottom:0!important}
+.metric-row b{color:#f3f9ff!important;font-size:16px!important;font-variant-numeric:tabular-nums}
+.section-head{margin-top:24px!important}.section-head b{letter-spacing:-.3px}
+.recent-orders.empty{border:1px dashed #3b83ad!important;border-radius:19px!important;background:#071a2bc9!important;padding:25px 15px!important;color:#a8c7df!important}
+.recent-order{display:flex;align-items:center;gap:12px;padding:13px!important;margin:0 0 9px!important;border-radius:17px!important}
+.recent-order-icon{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:12px;background:#0b4665;color:#75e2ff;font-weight:900;box-shadow:0 0 18px #00aaff33}
+.recent-order-copy{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}.recent-order-copy b{font-size:12px;color:#e9f7ff}.recent-order-copy small{font-size:10px;color:#91aec7}
+.recent-order>strong{font-size:12px;color:#70e1bd;white-space:nowrap}
+.screen-heading{padding:17px 4px 20px!important}.screen-heading h1{letter-spacing:-.8px!important;text-shadow:0 4px 20px #00101e}.screen-icon{filter:drop-shadow(0 0 12px #22c5ff77)}
+.deal-tabs,.deal-filters{background:#06172ad9!important;border:1px solid #245779!important;border-radius:16px!important;padding:5px!important}
+.deal-tabs button.selected,.deal-filters button.selected{background:linear-gradient(135deg,#11669a,#0b3154)!important;box-shadow:0 0 20px #10aaff2c!important}
+.wallet-hero,.insurance-hero{position:relative;overflow:hidden;padding:24px!important;background:radial-gradient(circle at 90% 15%,#20a9e94d,transparent 32%),linear-gradient(135deg,#123d5e,#06182b)!important;border-color:#42bff4!important}
+.bottom{background:linear-gradient(145deg,#091d33f2,#041122f5)!important;border:1px solid #2c739c!important;box-shadow:0 16px 44px #0009,inset 0 1px #ffffff1c!important;backdrop-filter:blur(24px)!important}
+.bottom button.active{background:linear-gradient(155deg,#12496b,#09233b)!important;box-shadow:0 0 26px #09aaff36,inset 0 0 0 1px #40caff66!important}
+.page.active{animation:solanksPageIn .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes solanksStarDrift{from{background-position:0 0}to{background-position:0 390px}}
+@keyframes solanksNebula{from{transform:translate3d(-1%,0,0) scale(1)}to{transform:translate3d(1.5%,-1%,0) scale(1.05)}}
+@media(prefers-reduced-motion:reduce){body:before,body:after,.page.active{animation:none!important}}
