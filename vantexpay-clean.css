@@ -833,3 +833,53 @@ body{position:relative!important;isolation:auto!important;background:
 @keyframes cosmicPulse{0%{filter:saturate(.88) brightness(.85)}100%{filter:saturate(1.25) brightness(1.18)}}
 @keyframes orbitGlow{0%{transform:rotate(-8deg) scale(.96);opacity:.65}100%{transform:rotate(8deg) scale(1.05);opacity:1}}
 @media(prefers-reduced-motion:reduce){.cosmic-backdrop,.hero-capital:before{animation:none!important}}
+
+/* Balance card redesign v17 — compact premium finance surface */
+.hero-capital{
+ min-height:0!important;height:auto!important;min-height:228px!important;
+ padding:23px 22px 24px!important;margin-bottom:14px!important;
+ border-radius:26px!important;position:relative!important;isolation:isolate!important;
+ background:
+  radial-gradient(ellipse at 82% 18%,#51d9ff55 0%,transparent 29%),
+  radial-gradient(ellipse at 10% 110%,#087bc75c 0%,transparent 48%),
+  linear-gradient(132deg,#164a70 0%,#0b2d4b 48%,#06182c 100%)!important;
+ border:1px solid #53d5ff!important;
+ box-shadow:inset 0 1px 0 #ffffff45,inset 0 -24px 55px #00172c66,0 16px 38px #007fc53b,0 0 28px #18baff20!important;
+}
+.hero-capital:before{
+ content:""!important;position:absolute!important;z-index:0!important;
+ width:205px!important;height:205px!important;right:-42px!important;top:20px!important;
+ border-radius:50%!important;border:1px solid #8ce9ff45!important;
+ background:radial-gradient(circle at 34% 32%,#8beaff24 0%,#39caff0b 42%,transparent 69%)!important;
+ box-shadow:0 0 0 12px #76dcff0c,0 0 0 28px #76dcff09,0 0 46px #20bfff26!important;
+ animation:orbitGlow 10s ease-in-out infinite alternate!important;
+}
+.hero-capital:after{
+ content:""!important;position:absolute!important;z-index:0!important;
+ width:260px!important;height:260px!important;right:-112px!important;top:-104px!important;
+ border-radius:50%!important;border:1px solid #8ce9ff22!important;
+ box-shadow:0 0 0 20px #76dcff08,0 0 0 42px #76dcff06!important;
+ pointer-events:none!important;
+}
+.hero-copy{position:relative!important;z-index:2!important;margin:0!important;max-width:100%!important;gap:12px!important;align-items:flex-start!important}
+.hero-copy .home-coin{margin:0 0 8px!important;padding:8px 14px!important;border-radius:999px!important;
+ border:1px solid #73dfff88!important;background:linear-gradient(120deg,#031a2edc,#082943d9)!important;
+ color:#d5f5ff!important;font-size:12px!important;letter-spacing:1px!important;
+ box-shadow:inset 0 1px #ffffff20,0 0 20px #18baff18!important}
+.hero-copy>span{display:block!important;color:#d9efff!important;font-size:17px!important;font-weight:800!important;letter-spacing:.1px!important}
+.hero-copy strong{display:flex!important;align-items:baseline!important;flex-wrap:wrap!important;gap:9px!important;
+ margin-top:1px!important;color:#f5fbff!important;font-size:clamp(38px,10.5vw,52px)!important;
+ font-weight:950!important;letter-spacing:-1.8px!important;line-height:1.04!important;
+ font-variant-numeric:tabular-nums!important;text-shadow:0 4px 22px #00162988!important}
+.hero-copy strong em{font-size:17px!important;font-style:normal!important;font-weight:900!important;letter-spacing:.5px!important;color:#8ce5ff!important}
+.hero-copy small{display:inline-flex!important;align-items:center!important;gap:7px!important;margin-top:8px!important;
+ color:#b5d4e9!important;font-size:11px!important;font-weight:650!important}
+.hero-copy small:before{content:"";width:7px;height:7px;border-radius:50%;background:#48e4b1;box-shadow:0 0 10px #48e4b1}
+.hero-watermark{right:7px!important;top:0!important;font-size:190px!important;line-height:1!important;
+ color:#a9eaff!important;opacity:.10!important;text-shadow:0 0 38px #42caff!important;pointer-events:none!important}
+@media(max-width:390px){
+ .hero-capital{min-height:214px!important;padding:20px 18px 22px!important;border-radius:23px!important}
+ .hero-copy strong{font-size:clamp(35px,10vw,43px)!important;letter-spacing:-1.4px!important}
+ .hero-copy strong em{font-size:15px!important}
+}
+@media(prefers-reduced-motion:reduce){.hero-capital:before{animation:none!important}}
