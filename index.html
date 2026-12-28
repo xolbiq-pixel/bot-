@@ -135,7 +135,9 @@ async function checkMainAdminAccess(){
  if(!initData)return;
  try{
   const d=await api("/api/admin/webapp-access",{method:"POST",body:JSON.stringify({initData})});
-  if(d.isAdmin)btn.style.display="";
+  if(!d.isAdmin)return;
+  if(token){try{const me=await api("/api/me");if(me.user?.role==="admin")return;}catch(_){}}
+  btn.style.display="";
  }catch(_){btn.style.display="none"}
 }
 async function adminTelegramLogin(){
@@ -144,7 +146,7 @@ async function adminTelegramLogin(){
  const btn=document.querySelector(".admin-login-btn");if(btn){btn.disabled=true;btn.textContent="Проверяем доступ…"}
  try{
   const d=await api("/api/admin/webapp-login",{method:"POST",body:JSON.stringify({initData})});
-  await persistToken(d.token);currentUser=d.user;hideEntry();unlockBlockedScreen();await refreshData();toast("Вход главного администратора выполнен");
+  await persistToken(d.token);currentUser=d.user;hideEntry();unlockBlockedScreen();await refreshData();if(btn)btn.style.display="none";toast("Вход главного администратора выполнен");
  }catch(e){toast(e.message||"Не удалось войти как администратор")}
  finally{if(btn){btn.disabled=false;btn.textContent="Главный администратор"}}
 }
