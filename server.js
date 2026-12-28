@@ -873,7 +873,8 @@ if(update.message.reply_to_message){
    return;
   }
  }
- if(t==="📢 Рассылка"){telegramBroadcastState.set(String(chat),{status:"awaiting"});await telegramCall("sendMessage",{chat_id:chat,text:"📢 Отправьте текст рассылки.\n\nПосле ввода появится предпросмотр и кнопка подтверждения.\nДля отмены отправьте /cancel.",reply_markup:{force_reply:true,selective:true}});return;}\n if(t==="📊 Статистика"){await telegramStats(chat,14);return;}
+ if(t==="📢 Рассылка"){telegramBroadcastState.set(String(chat),{status:"awaiting"});await telegramCall("sendMessage",{chat_id:chat,text:"📢 Отправьте текст рассылки.\n\nПосле ввода появится предпросмотр и кнопка подтверждения.\nДля отмены отправьте /cancel.",reply_markup:{force_reply:true,selective:true}});return;}
+ if(t==="📊 Статистика"){await telegramStats(chat,14);return;}
  if(t==="📥 Заявки"){
   const rows=await pool.query("SELECT r.id,r.kind,r.amount,r.txid,u.display_name FROM demo_requests r JOIN users u ON u.id=r.user_id WHERE r.status='pending' ORDER BY r.created_at DESC LIMIT 10");
   if(!rows.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"📥 Нет заявок, ожидающих проверки."});return;}
