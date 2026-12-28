@@ -199,6 +199,17 @@ app.post("/api/auth/register", async (req,res,next) => {
     const telegramUser=verifyTelegramWebAppData(req.body?.initData,process.env.TELEGRAM_BOT_TOKEN_2||"");
     const telegramId=telegramUser?String(telegramUser.id):null;
     const telegramUsername=telegramUser?(cleanText(telegramUser.username,64).replace(/^@/,"").toLowerCase()||null):null;
+    if(telegramId){
+      const existing=await pool.query("SELECT id,email,display_name,role,is_blocked,is_deleted,approval_status FROM users WHERE telegram_id=$1 AND role='user' LIMIT 1",[telegramId]);
+      if(existing.rowCount){
+        const account=existing.rows[0];
+        if(account.is_blocked||account.is_deleted||account.approval_status==="rejected")return res.status(403).json({error:"Доступ к ранее привязанному аккаунту закрыт. Обратитесь в поддержку."});
+        if(account.approval_status==="pending")return res.status(403).json({error:"Ваш ранее созданный аккаунт ещё ожидает одобрения администратора. Повторная регистрация не требуется."});
+        const token=crypto.randomBytes(32).toString("base64url");
+        await pool.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '30 days')",[hashToken(token),account.id]);
+        return res.json({user:{id:account.id,email:account.email,display_name:account.display_name,role:account.role},token,existingAccount:true});
+      }
+    }
     const q=await pool.query("INSERT INTO users(email,display_name,password_hash,approval_status,telegram_id,telegram_username) VALUES($1,$2,$3,'pending',$4,$5) RETURNING id,email,display_name,role,approval_status,telegram_id,telegram_username",[email,name,passHash,telegramId,telegramUsername]);
     notifyTelegramNewUser(q.rows[0]).catch(err=>console.error("Telegram new-user notification failed:",err.message));
     res.status(201).json({user:q.rows[0],pendingApproval:true,message:"Регистрация отправлена администратору. Доступ откроется после одобрения."});
