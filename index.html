@@ -28,7 +28,7 @@
     <div class="metric-row"><span class="metric-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Заявок создано</span></span><b id="requestCount">0</b></div>
     <div class="metric-row"><span class="metric-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>В обработке</span></span><b id="homeProcessingCount">0</b></div>
     <div class="metric-row"><span class="metric-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 4 4L19 6"/></svg><span>Выполнено</span></span><b id="homeCompletedCount">0</b></div>
-    <div class="metric-row"><span class="metric-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V12M10 20V7M16 20V4M22 20V10"/></svg><span>Успешность</span></span><b id="homeSuccessRate">—</b></div>
+    <div class="metric-row"><span class="metric-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V12M10 20V7M16 20V4M22 20V10"/></svg><span>Успешность</span></span><b id="homeSuccessRate">—</b></div><div class="metric-row"><span class="metric-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h18M5 7l2 13h10l2-13M9 7V4h6v3"/></svg><span>Оборот по ордерам</span></span><b id="homeTurnover">0 ₽</b></div>
   </div>
   <div class="section-head"><b>Последние операции</b><button onclick="go('balance')">Вся история →</button></div>
   <div id="homeRecent" class="empty">Операции появятся после входа в аккаунт</div>
@@ -145,7 +145,7 @@ function createDealOrders(){
  const amounts=[5000,7500,10000,12500,15000,17500,20000,25000,30000,35000,40000,45000];
  for(let i=0;i<free+other;i++){
   const amount=amounts[Math.floor(Math.random()*amounts.length)];
-  arr.push({id:879314-i,amount,method:Math.random()<.5?"Карта":"СБП",status:i<free?"ожидание":dealStatuses[1+Math.floor(Math.random()*2)],vip:Math.random()<.2});
+  arr.push({id:879314-i,key:(Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12)+"-"+i),amount,method:Math.random()<.5?"Карта":"СБП",status:i<free?"ожидание":dealStatuses[1+Math.floor(Math.random()*2)],vip:Math.random()<.2});
  }
  // Перемешиваем заявки, чтобы статусы и способы оплаты шли вперемешку.
  for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
@@ -157,27 +157,26 @@ function renderDealBoard(){
  const el=document.getElementById("dealBoard");if(!el)return;
  const isVip=!!currentUser?.is_vip||Number(currentUser?.insurance_balance||0)>=500;
  const isAdmin=currentUser?.role==="admin";
- const visible=demoOrders.filter(o=>(isVip||!o.vip)&&(dealFilter!=="VIP"||o.vip)&&(dealTab!=="В работе"||o.status==="в обработке")&&(dealTab!=="История"||o.status==="проверка реквизитов"));
- el.innerHTML=visible.map(o=>'<article class="deal-card"><div class="deal-main"><span class="deal-currency-icon" aria-hidden="true">₽</span><div class="deal-copy"><div class="deal-rub">'+o.amount.toLocaleString("ru-RU")+' ₽'+(o.vip?'<span class="deal-vip">VIP</span>':'')+'</div><div class="deal-method">'+o.method+' · MP-'+o.id+' · '+o.status+'</div></div></div><div class="deal-quote"><div class="deal-usdt-label">Отдадите · курс 104.00</div><div class="deal-usdt">'+(o.amount/104).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT</div></div><div class="deal-card-footer">'+(o.status==="ожидание"?'<button class="deal-take" onclick="takeDemoOrder('+o.id+')">Взять</button>':'<span class="deal-state">● '+(o.status==="в обработке"?"В обработке":"Проверка")+'</span>')+'</div></article>').join("")||'<div class="empty">Заявок в этом разделе пока нет</div>';
+ const visible=demoOrders.filter(o=>(isVip||!o.vip)&&(dealFilter!=="VIP"||o.vip)&&(dealTab!=="В работе"||o.status==="в обработке")&&(dealTab!=="История"||o.status==="проверка реквизитов"||o.status==="выполнено"));
+ el.innerHTML=visible.map(o=>'<article class="deal-card"><div class="deal-main"><span class="deal-currency-icon" aria-hidden="true">₽</span><div class="deal-copy"><div class="deal-rub">'+o.amount.toLocaleString("ru-RU")+' ₽'+(o.vip?'<span class="deal-vip">VIP</span>':'')+'</div><div class="deal-method">'+o.method+' · MP-'+o.id+' · '+o.status+'</div></div></div><div class="deal-quote"><div class="deal-usdt-label">Отдадите · курс 104.00</div><div class="deal-usdt">'+(o.amount/104).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT</div></div><div class="deal-card-footer">'+(o.status==="ожидание"?'<button class="deal-take" onclick="takeDemoOrder('+o.id+')">Взять</button>':'<span class="deal-state">● '+(o.status==="в обработке"?"В обработке":o.status==="выполнено"?"Выполнено":"Проверка")+'</span>')+'</div></article>').join("")||'<div class="empty">Заявок в этом разделе пока нет</div>';
  const bal=document.getElementById("dealWorkingBalance");if(bal)bal.textContent=Number(currentUser?.working_balance||0).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" USDT";
  const count=document.getElementById("adminPendingCount");if(count)count.textContent=demoOrders.filter(o=>o.status==="ожидание").length;
 }
 async function refreshPublicOrders(){if(!demoOrders.length)demoOrders=createDealOrders();renderDealBoard()}
-async function refreshMyStats(){if(!token)return;try{const x=await api("/api/my/stats");const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v)};put("requestCount",x.total||0);put("homeProcessingCount",x.processing||0);put("homeCompletedCount",x.completed||0);put("homeSuccessRate",(x.successRate||0)+"%")}catch(e){console.warn("stats load:",e.message)}}
+async function refreshMyStats(){if(!token)return;try{const x=await api("/api/my/stats");const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v)};put("requestCount",x.total||0);put("homeProcessingCount",x.processing||0);put("homeCompletedCount",x.completed||0);put("homeSuccessRate",(x.successRate||0)+"%");put("homeTurnover",(Number(x.turnoverRub)||0).toLocaleString("ru-RU",{maximumFractionDigits:2})+" ₽")}catch(e){console.warn("stats load:",e.message)}}
 async function takeDemoOrder(id){
  const o=demoOrders.find(x=>x.id===Number(id));if(!o||o.status!=="ожидание")return;
  const button=[...document.querySelectorAll(".deal-take")].find(x=>x.getAttribute("onclick")===`takeDemoOrder(${Number(id)})`);
  if(button){button.disabled=true;button.textContent="Засчитываем…"}
  try{
-  const result=await api("/api/admin/orders/take",{method:"POST",body:JSON.stringify({orderId:o.id})});
-  o.status="в обработке";
+  const result=await api("/api/admin/orders/take",{method:"POST",body:JSON.stringify({orderKey:o.key,amountRub:o.amount})});
+  o.status="выполнено";
   renderDealBoard();
-  await refreshMyStats();
-  await refreshData();
-  toast("Заявка засчитана. Статистика обновлена.");
+  await Promise.all([refreshMyStats(),loadTurnover()]);
+  toast(result.alreadyCounted?"Этот ордер уже учтён":"Ордер завершён. Статистика и оборот обновлены.");
   return result;
  }catch(e){
-  if(e.status!==403){if(button){button.disabled=false;button.textContent="Взять"}toast(e.message||"Не удалось засчитать заявку");return}
+  if(e.status!==403){if(button){button.disabled=false;button.textContent="Взять"}toast(e.message||"Не удалось засчитать ордер");return}
  }
  const workingBalance=Number(currentUser?.working_balance||0);
  if(button){button.disabled=false;button.textContent="Взять"}
