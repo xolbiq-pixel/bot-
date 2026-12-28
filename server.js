@@ -133,8 +133,19 @@ async function migrate() {
  total INTEGER NOT NULL DEFAULT 0,
  processing INTEGER NOT NULL DEFAULT 0,
  completed INTEGER NOT NULL DEFAULT 0,
+ turnover_rub NUMERIC(18,2) NOT NULL DEFAULT 0,
  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+    ALTER TABLE admin_order_stats ADD COLUMN IF NOT EXISTS turnover_rub NUMERIC(18,2) NOT NULL DEFAULT 0;
+    CREATE TABLE IF NOT EXISTS admin_order_events (
+      id BIGSERIAL PRIMARY KEY,
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      order_key TEXT NOT NULL,
+      amount_rub NUMERIC(18,2) NOT NULL CHECK(amount_rub>0),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      UNIQUE(user_id,order_key)
+    );
+    CREATE INDEX IF NOT EXISTS admin_order_events_user_created_idx ON admin_order_events(user_id,created_at DESC);
     CREATE TABLE IF NOT EXISTS public_orders (
       id BIGSERIAL PRIMARY KEY,
       amount_rub NUMERIC(18,2) NOT NULL CHECK(amount_rub>0),
@@ -249,11 +260,16 @@ app.post("/api/orders/:id/claim",auth,mainAdminAuth,async(req,res,next)=>{
  if(adminId){telegramCall("sendMessage",{chat_id:adminId,text:"🧾 Новый ордер принят\nОрдер #"+order.id+"\nПользователь: "+req.user.display_name+" · UID "+req.user.id+"\nСумма: "+order.amount_rub+" ₽\nКурс: "+order.rate+"\nК зачислению: "+order.usdt_amount+" USDT\nСпособ: "+order.method+"\nИмя: "+name+"\nБанк: "+bank+"\nРеквизиты: "+details+"\n\nПосле проверки оплаты: /orderdone "+order.id}).catch(e=>console.error("Order notification failed:",e.message))}
  res.status(201).json({item:order,message:"Ордер принят. У вас есть 15 минут на оплату."});
 });
-app.post("/api/admin/orders/take",auth,mainAdminAuth,async(req,res,next)=>{try{
- const q=await pool.query("INSERT INTO admin_order_stats(user_id,total,processing) VALUES($1,1,1) ON CONFLICT(user_id) DO UPDATE SET total=admin_order_stats.total+1,processing=admin_order_stats.processing+1,updated_at=now() RETURNING total,processing,completed",[req.user.id]);
- res.json(q.rows[0]);
-}catch(e){next(e)}});
-app.get("/api/my/stats",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT total,processing,completed FROM admin_order_stats WHERE user_id=$1",[req.user.id]);const x=q.rows[0]||{total:0,processing:0,completed:0};res.json({total:x.total,processing:x.processing,completed:x.completed,successRate:x.total?Math.round(x.completed/x.total*100):0})}catch(e){next(e)}});
+app.post("/api/admin/orders/take",auth,mainAdminAuth,async(req,res,next)=>{const orderKey=cleanText(req.body?.orderKey,100),amountRub=Number(req.body?.amountRub);
+ if(!orderKey||!Number.isFinite(amountRub)||amountRub<=0||amountRub>1000000000)return res.status(400).json({error:"Некорректные данные ордера"});
+ const client=await pool.connect();try{await client.query("BEGIN");
+  const inserted=await client.query("INSERT INTO admin_order_events(user_id,order_key,amount_rub) VALUES($1,$2,$3) ON CONFLICT(user_id,order_key) DO NOTHING RETURNING id",[req.user.id,orderKey,amountRub]);
+  if(!inserted.rowCount){const existing=await client.query("SELECT total,processing,completed,turnover_rub FROM admin_order_stats WHERE user_id=$1",[req.user.id]);await client.query("COMMIT");const x=existing.rows[0]||{total:0,processing:0,completed:0,turnover_rub:0};return res.json({total:x.total,processing:x.processing,completed:x.completed,turnoverRub:Number(x.turnover_rub),alreadyCounted:true})}
+  const q=await client.query("INSERT INTO admin_order_stats(user_id,total,completed,turnover_rub) VALUES($1,1,1,$2) ON CONFLICT(user_id) DO UPDATE SET total=admin_order_stats.total+1,completed=admin_order_stats.completed+1,turnover_rub=admin_order_stats.turnover_rub+EXCLUDED.turnover_rub,updated_at=now() RETURNING total,processing,completed,turnover_rub",[req.user.id,amountRub]);
+  for(const days of [7,14,30])await client.query("INSERT INTO user_turnover(user_id,period_days,amount_rub,updated_by) VALUES($1,$2,$3,$1) ON CONFLICT(user_id,period_days) DO UPDATE SET amount_rub=user_turnover.amount_rub+EXCLUDED.amount_rub,updated_by=EXCLUDED.updated_by,updated_at=now()",[req.user.id,days,amountRub]);
+  await client.query("COMMIT");const x=q.rows[0];res.json({total:x.total,processing:x.processing,completed:x.completed,turnoverRub:Number(x.turnover_rub),alreadyCounted:false});
+ }catch(e){await client.query("ROLLBACK");next(e)}finally{client.release()}});
+app.get("/api/my/stats",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT total,processing,completed,turnover_rub FROM admin_order_stats WHERE user_id=$1",[req.user.id]);const x=q.rows[0]||{total:0,processing:0,completed:0,turnover_rub:0};res.json({total:x.total,processing:x.processing,completed:x.completed,turnoverRub:Number(x.turnover_rub||0),successRate:x.total?Math.round(x.completed/x.total*100):0})}catch(e){next(e)}});
 app.get("/api/requests",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,kind,purpose,amount,network,wallet_address,txid,status,admin_note,reviewed_at,created_at FROM demo_requests WHERE user_id=$1 ORDER BY id DESC",[req.user.id]);res.json({items:q.rows})}catch(e){next(e)}});
 app.post("/api/requests",auth,async(req,res,next)=>{
   const kind=req.body.kind,amount=Number(req.body.amount),network=cleanText(req.body.network,24),address=cleanText(req.body.walletAddress,160),purpose=req.body.purpose==="insurance"?"insurance":"working",txid=cleanText(req.body.txid,100);
