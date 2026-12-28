@@ -476,7 +476,6 @@ app.patch("/api/admin/users/:id/status",auth,adminAuth,async(req,res,next)=>{
       if(!q.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Активный пользователь не найден"});}
       if(blocked) await client.query("DELETE FROM sessions WHERE user_id=$1",[uid]);
       await client.query("COMMIT");
-      if(q.rows[0].telegram_id){try{await telegramCall("sendMessage",{chat_id:String(q.rows[0].telegram_id),text:blocked?"⛔ Доступ к аккаунту SOLANKS PAY закрыт администратором. По вопросам обратитесь в поддержку.":"✅ Доступ к аккаунту SOLANKS PAY восстановлен. Вы снова можете пользоваться сервисом."})}catch(deliveryError){console.error("Admin access notification failed:",deliveryError.message)}}
       res.json({ok:true,user:q.rows[0]});
     } catch(e){await client.query("ROLLBACK");throw e} finally{client.release()}
   } catch(e){next(e)}
@@ -690,7 +689,6 @@ async function handleTelegramUpdate(update){
    const client=await pool.connect();let target;
    try{await client.query("BEGIN");const u=await client.query("UPDATE users SET is_blocked=$1 WHERE id=$2 AND role='user' AND is_deleted=false RETURNING id,display_name,telegram_id,telegram_username",[blocked,uid]);if(!u.rowCount){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Пользователь не найден",show_alert:true});return}target=u.rows[0];/* Keep sessions so auth middleware can return 403 for blocked accounts. */await client.query("COMMIT")}catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}
    await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:blocked?"Доступ заблокирован":"Доступ восстановлен"});
-   if(target.telegram_id){try{if(blocked)await restrictBlockedTelegramChat(target.telegram_id);await telegramCall("sendMessage",{chat_id:String(target.telegram_id),text:blocked?"⛔ Доступ к аккаунту SOLANKS PAY закрыт администратором. По вопросам обратитесь в поддержку.":"✅ Доступ к аккаунту SOLANKS PAY восстановлен. Вы снова можете пользоваться сервисом.",...(blocked?{reply_markup:{remove_keyboard:true}}:{})})}catch(e){console.error("User access-change notification failed:",e.message)}}
    await telegramCall("sendMessage",{chat_id:chatId,text:(blocked?"🔒 Пользователь заблокирован":"🔓 Пользователь разблокирован")+"\n"+target.display_name+" · UID "+target.id});
    return;
   }
@@ -829,7 +827,6 @@ if(update.message.reply_to_message){
    if(!user.rowCount){await telegramCall("sendMessage",{chat_id:chat,text:"Пользователь не найден."});return}
    await pool.query("INSERT INTO support_messages(user_id,body,sender_role,is_read) VALUES($1,$2,'admin',true)",[uid,body]);
    let delivered=false;
-   if(user.rows[0].telegram_id){try{await telegramCall("sendMessage",{chat_id:String(user.rows[0].telegram_id),text:"💬 Ответ поддержки сервис:\n\n"+body});delivered=true}catch(e){console.error("Telegram user support delivery failed:",e.message)}}
    await telegramCall("sendMessage",{chat_id:chat,text:"✅ Ответ сохранён в переписке поддержки. UID: "+uid+(delivered?"\nУведомление отправлено пользователю в Telegram.":"\nУ пользователя не привязан Telegram — ответ будет виден в личном кабинете на сайте.")});
    return;
   }
