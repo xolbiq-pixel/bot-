@@ -269,7 +269,23 @@ app.post("/api/admin/orders/take",auth,mainAdminAuth,async(req,res,next)=>{const
   for(const days of [7,14,30])await client.query("INSERT INTO user_turnover(user_id,period_days,amount_rub,updated_by) VALUES($1,$2,$3,$1) ON CONFLICT(user_id,period_days) DO UPDATE SET amount_rub=user_turnover.amount_rub+EXCLUDED.amount_rub,updated_by=EXCLUDED.updated_by,updated_at=now()",[req.user.id,days,amountRub]);
   await client.query("COMMIT");const x=q.rows[0];res.json({total:x.total,processing:x.processing,completed:x.completed,turnoverRub:Number(x.turnover_rub),alreadyCounted:false});
  }catch(e){await client.query("ROLLBACK");next(e)}finally{client.release()}});
-app.get("/api/my/stats",auth,async(req,res,next)=>{try{const q=await pool.query("WITH legacy AS (SELECT total,completed,turnover_rub FROM admin_order_stats WHERE user_id=$1), events AS (SELECT COUNT(*)::int AS total,COALESCE(SUM(amount_rub),0)::numeric(18,2) AS turnover FROM admin_order_events WHERE user_id=$1), orders AS (SELECT COUNT(*) FILTER(WHERE status IN ('claimed','completed'))::int AS total,COUNT(*) FILTER(WHERE status='claimed')::int AS processing,COUNT(*) FILTER(WHERE status='completed')::int AS completed,COALESCE(SUM(amount_rub) FILTER(WHERE status IN ('claimed','completed')),0)::numeric(18,2) AS turnover FROM public_orders WHERE claimed_by=$1) SELECT GREATEST(COALESCE((SELECT total FROM legacy),0),events.total+orders.total)::int AS total,orders.processing::int AS processing,GREATEST(COALESCE((SELECT completed FROM legacy),0),events.total+orders.completed)::int AS completed,GREATEST(COALESCE((SELECT turnover_rub FROM legacy),0),events.turnover+orders.turnover)::numeric(18,2) AS turnover_rub FROM events CROSS JOIN orders",[req.user.id]);const x=q.rows[0]||{total:0,processing:0,completed:0,turnover_rub:0};res.json({total:x.total,processing:x.processing,completed:x.completed,turnoverRub:Number(x.turnover_rub||0),successRate:x.total?Math.round(x.completed/x.total*100):0})}catch(e){next(e)}});
+app.get("/api/my/stats",auth,async(req,res,next)=>{try{
+ const uid=req.user.id;
+ const [legacy,events,orders,requests,turnover]=await Promise.all([
+  pool.query("SELECT total,processing,completed,turnover_rub FROM admin_order_stats WHERE user_id=$1",[uid]),
+  pool.query("SELECT COUNT(*)::int AS total,COALESCE(SUM(amount_rub),0)::numeric(18,2) AS turnover FROM admin_order_events WHERE user_id=$1",[uid]),
+  pool.query("SELECT COUNT(*) FILTER(WHERE status IN ('claimed','completed'))::int AS total,COUNT(*) FILTER(WHERE status='claimed')::int AS processing,COUNT(*) FILTER(WHERE status='completed')::int AS completed,COALESCE(SUM(amount_rub) FILTER(WHERE status IN ('claimed','completed')),0)::numeric(18,2) AS turnover FROM public_orders WHERE claimed_by=$1",[uid]),
+  pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE status IN ('pending','reviewing'))::int AS processing,COUNT(*) FILTER(WHERE status IN ('approved','completed'))::int AS completed FROM demo_requests WHERE user_id=$1",[uid]),
+  pool.query("SELECT period_days,amount_rub FROM user_turnover WHERE user_id=$1",[uid])
+ ]);
+ const l=legacy.rows[0]||{total:0,processing:0,completed:0,turnover_rub:0},e=events.rows[0],o=orders.rows[0],r=requests.rows[0];
+ const total=Math.max(Number(l.total||0),Number(e.total||0)+Number(o.total||0))+Number(r.total||0);
+ const processing=Number(o.processing||0)+Number(r.processing||0);
+ const completed=Math.max(Number(l.completed||0),Number(e.total||0)+Number(o.completed||0))+Number(r.completed||0);
+ const period30=Number(turnover.rows.find(x=>Number(x.period_days)===30)?.amount_rub||0);
+ const turnoverRub=Math.max(Number(l.turnover_rub||0),Number(e.turnover||0)+Number(o.turnover||0),period30);
+ res.json({total,processing,completed,turnoverRub,successRate:total?Math.round(completed/total*100):0});
+}catch(e){next(e)}});
 app.get("/api/requests",auth,async(req,res,next)=>{try{const q=await pool.query("SELECT id,kind,purpose,amount,network,wallet_address,txid,status,admin_note,reviewed_at,created_at FROM demo_requests WHERE user_id=$1 ORDER BY id DESC",[req.user.id]);res.json({items:q.rows})}catch(e){next(e)}});
 app.post("/api/requests",auth,async(req,res,next)=>{
   const kind=req.body.kind,amount=Number(req.body.amount),network=cleanText(req.body.network,24),address=cleanText(req.body.walletAddress,160),purpose=req.body.purpose==="insurance"?"insurance":"working",txid=cleanText(req.body.txid,100);
