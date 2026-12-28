@@ -611,6 +611,12 @@ async function restrictBlockedTelegramChat(chatId){
  try{await telegramCall("deleteMyCommands",{scope:{type:"chat",chat_id:Number(id)}})}catch(e){console.error("Blocked chat command cleanup failed:",e.message)}
  try{await telegramCall("setChatMenuButton",{chat_id:Number(id),menu_button:{type:"default"}})}catch(e){console.error("Blocked chat menu cleanup failed:",e.message)}
 }
+async function notifyTelegramUser(userId,message){
+ const q=await pool.query("SELECT telegram_id FROM users WHERE id=$1 AND role='user'",[userId]);
+ const chatId=String(q.rows[0]?.telegram_id||"").trim();
+ if(!chatId)throw new Error("У пользователя не привязан Telegram ID");
+ await telegramCall("sendMessage",{chat_id:chatId,text:message,disable_web_page_preview:true});
+}
 async function notifyTelegramNewUser(user){
  const adminId=String(process.env.ADMIN_TELEGRAM_ID_2||"");if(!adminId||!process.env.TELEGRAM_BOT_TOKEN_2)return;
  const handle=user.telegram_username?"@"+user.telegram_username:"ещё не привязан";
@@ -684,12 +690,14 @@ async function handleTelegramUpdate(update){
   const registration=String(q.data||"").match(/^vtx_reg_(approve|reject)_(\d+)$/);
   if(registration){
    const action=registration[1],uid=registration[2],client=await pool.connect();let result;
-   try{await client.query("BEGIN");const u=await client.query("SELECT id,display_name,email,approval_status FROM users WHERE id=$1 AND role='user' FOR UPDATE",[uid]);
+   try{await client.query("BEGIN");const u=await client.query("SELECT id,display_name,email,telegram_id,approval_status FROM users WHERE id=$1 AND role='user' FOR UPDATE",[uid]);
     if(!u.rowCount||u.rows[0].approval_status!=="pending"){await client.query("ROLLBACK");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:"Заявка уже обработана",show_alert:true});return;}
     if(action==="approve"){result=await client.query("UPDATE users SET approval_status='approved',is_blocked=false WHERE id=$1 RETURNING id",[uid]);}
     else{result=await client.query("UPDATE users SET approval_status='rejected',is_blocked=true WHERE id=$1 RETURNING id",[uid]);/* Keep sessions so rejected accounts receive 403 on app access. */}
     await client.query("COMMIT");await telegramCall("answerCallbackQuery",{callback_query_id:q.id,text:action==="approve"?"Одобрено":"Отклонено"});
     await telegramCall("sendMessage",{chat_id:chatId,text:action==="approve"?"✅ Регистрация одобрена. Пользователь UID "+uid+" теперь может войти.":"❌ Регистрация UID "+uid+" отклонена. Доступ закрыт."});
+    try{await notifyTelegramUser(uid,action==="approve"?"🎉 Ваша регистрация в SOLANKS PAY одобрена! Теперь вы можете войти в личный кабинет.":"❌ Ваша заявка на регистрацию SOLANKS PAY отклонена. Если считаете это ошибкой, обратитесь в поддержку.");}
+    catch(deliveryError){console.error("Registration decision user notification failed:",deliveryError.message);await telegramCall("sendMessage",{chat_id:chatId,text:"⚠️ Решение сохранено, но личное уведомление не доставлено: "+deliveryError.message});}
    }catch(e){await client.query("ROLLBACK");throw e}finally{client.release()}return;
   }
   const supportReply=String(q.data||"").match(/^vtx_support_reply_(\d+)$/);
