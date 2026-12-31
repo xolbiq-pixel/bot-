@@ -1024,3 +1024,46 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
  box-shadow:0 0 18px #ffdb0030!important;
 }
 .appmark::before,.appmark::after{content:none!important;display:none!important}
+
+
+/* Final audit: remaining legacy cyan/blue accents across every section */
+:root{--bg:#090806!important;--panel:#17130d!important;--panel2:#21190c!important;--line:#604619!important;--line2:#9a6a13!important;--blue:#d99b18!important;--cyan:#ffd15a!important;--text:#f5f0e5!important;--muted:#b9ae98!important;--amber:#f5c34b!important}
+#adminPanel,.admin-panel,.admin-card,.admin-hero,.admin-dashboard,.admin-control,.admin-stat,.admin-action{background:linear-gradient(145deg,#241a0b,#100e0a)!important;border-color:#76551d!important;box-shadow:0 12px 30px #0005,inset 0 1px #ffffff0b!important}
+#adminPanel .admin-kicker,#adminPanel .admin-label,.admin-panel .eyebrow,.admin-panel .admin-kicker{color:#d8aa4a!important}
+#adminPanel .admin-live,.admin-panel .admin-live,.admin-status{background:#30200d!important;border-color:#9a6a13!important;color:#f6d27c!important}
+#adminPanel .admin-stat,.admin-panel .admin-stat,.admin-metric{background:#17130d!important;border-color:#604619!important;color:#d9ceb7!important}
+#adminPanel .admin-action,.admin-panel .admin-action{background:#21190c!important;border-color:#9a6a13!important;color:#ffd15a!important}
+#turnoverTitle,.turnover-title,.chart-title{color:#d8aa4a!important}
+#turnoverValue{color:#fff8e9!important}
+.turnover-grid{stroke:#604619!important}
+.turnover-line{stroke:#d99b18!important;filter:drop-shadow(0 0 5px #d99b1840)!important}
+.turnover-point{fill:#21190c!important;stroke:#ffd15a!important}
+.turnover-point-label,.turnover-xlabels{fill:#c8bda8!important;color:#c8bda8!important}
+.turnover-xlabels .selected{color:#ffd15a!important}
+.deal-card:before{background:linear-gradient(145deg,#ffe08a,#a96a08)!important;color:#171109!important}
+.deal-card .deal-state,.deal-state{background:#30200d!important;border:1px solid #80601f!important;color:#f6d27c!important}
+.deal-card:nth-child(2) .deal-state,.deal-card:nth-child(3) .deal-state{background:#30200d!important;color:#f6d27c!important}
+.deal-vip{color:#e5c27b!important}
+.deal-filters button.selected,.tabs button.on,.deal-tabs button.selected{background:linear-gradient(100deg,#a96a08,#e9ad27)!important;border-color:#e9ad27!important;color:#171109!important}
+.deal-filters button,.tabs button,.deal-tabs button{border-color:#76551d!important;background:#17130d!important;color:#c8bda8!important}
+.deal-take,.wallet-actions .primary,.btn.primary,.primary{background:linear-gradient(110deg,#a96a08,#e9ad27)!important;border-color:#e9ad27!important;color:#171109!important}
+.avatar,.profile-avatar,.user-avatar{background:linear-gradient(145deg,#ffe08a,#a96a08)!important;border-color:#9a6a13!important;color:#171109!important}
+.status,.pill,.deal-active{background:#30200d!important;border-color:#80601f!important;color:#f6d27c!important}
+.item .amount,.request-tag,.section-head button,.address,.copyrow button{color:#ffd15a!important}
+.addressbox,.requisite-inner,.notice,.empty,.chat,.field input,.field textarea,.field select{background:#100e0a!important;border-color:#604619!important;color:#d9ceb7!important}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:#d99b18!important;box-shadow:0 0 0 2px #d99b1820!important}
+.bubble,.bubble.mine,.bubble.theirs{background:linear-gradient(145deg,#241a0b,#100e0a)!important;border-color:#76551d!important;color:#f5f0e5!important}
+.bubble b,.bubble small{color:#c8ae78!important}
+.support-intro,.support-panel,.support-panel .chat{background:linear-gradient(145deg,#241a0b,#100e0a)!important;border-color:#76551d!important}
+.support-orb{background:linear-gradient(145deg,#ffe08a,#a96a08)!important;color:#171109!important}
+.support-intro div b,.support-intro div small{color:#f5f0e5!important}
+.support-intro div small{color:#c8bda8!important}
+.support-intro .pill,.support-live{background:#30200d!important;border-color:#80601f!important;color:#f6d27c!important}
+.info-panel,.template-panel,.home-statistics,.mini-stat,.shortcut,.deal-balance,.profile-card,.request,.item,.recent-order{background:linear-gradient(145deg,#241a0b,#100e0a)!important;border-color:#76551d!important}
+.panel-title,.metric-row,.deal-card-footer{border-color:#604619!important}
+.panel-icon,.mini-icon,.shortcut-icon,.info-panel>.panel-icon,.screen-icon,.screen-icon svg,.metric-row svg,.home-statistics svg{color:#ffd15a!important;stroke:#ffd15a!important}
+.panel-icon,.mini-icon,.shortcut-icon,.info-panel>.panel-icon{background:#30200d!important;border-color:#9a6a13!important;box-shadow:0 0 12px #d99b1820!important}
+#bottomNav{background:linear-gradient(145deg,#17130df2,#0c0b09f5)!important;border-color:#76551d!important}
+#bottomNav button{color:#b9ae98!important}
+#bottomNav button.active{background:linear-gradient(155deg,#3a290d,#21180b)!important;color:#ffd15a!important;box-shadow:inset 0 0 0 1px #a87925!important}
+#bottomNav button.active i{background:#30200d!important;border-color:#a87925!important;color:#ffd15a!important}
