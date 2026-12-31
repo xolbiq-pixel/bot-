@@ -1015,3 +1015,12 @@ body:after{background:radial-gradient(ellipse at 18% 24%,#8a5a1830 0%,transparen
 .home-coin,.coin,.tether{background:linear-gradient(145deg,#ffe08a,#a96a08)!important;border-color:#d99b18!important;color:#171109!important}
 .info-panel,.notice,.empty{background:linear-gradient(145deg,#21190c,#100e0a)!important;border-color:#604619!important;color:#d9ceb7!important}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline-color:#d99b18!important}
+
+/* Brand mark: supplied flame logo replaces the old S tile */
+.appmark,.appbrand .appmark{
+ background:#ffdb00 url("./solanks-logo.svg") center/cover no-repeat!important;
+ color:transparent!important;font-size:0!important;
+ border:0!important;border-radius:12px!important;
+ box-shadow:0 0 18px #ffdb0030!important;
+}
+.appmark::before,.appmark::after{content:none!important;display:none!important}
