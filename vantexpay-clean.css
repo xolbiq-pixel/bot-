@@ -936,3 +936,50 @@ body{background:radial-gradient(ellipse at 50% 4%,#30200a 0%,#171109 40%,#090909
 #bottomNav button.active i{background:#30200d!important;border-color:#a87925!important;box-shadow:0 0 12px #d99b1833!important}
 .modalback{background:#000c!important}
 .toast{background:#21190c!important;border-color:#9a6a13!important;color:#f5f2e9!important}
+
+
+/* SOLANKS PAY — full black & gold pass: remove remaining blue/cyan surfaces */
+html,body{background:#090806!important;color:#f5f0e5!important}
+body{background:radial-gradient(ellipse at 50% 4%,#30200b 0%,#171109 42%,#090806 82%)!important}
+.shell{background:radial-gradient(ellipse at 50% 10%,#2b1d0b 0,transparent 45%),linear-gradient(180deg,#100d08,#090806 72%,#100c06)!important}
+.shell:before{background:radial-gradient(ellipse at 72% 95%,#c18a2630,transparent 38%),linear-gradient(166deg,transparent 0 63%,#d99b1800 64%,#d99b1830 65%,#d99b1800 67%)!important}
+#entryRoot,.entry-gate{background:radial-gradient(ellipse at 50% 15%,#30200a 0%,transparent 48%),#090806!important}
+.entry-card{background:linear-gradient(145deg,#241a0b,#100e0a)!important;border-color:#76551d!important}
+.appbar{background:linear-gradient(180deg,#17130d,#0c0b09)!important;border-color:#76551d!important}
+.appmark,.appbrand .appmark{background:linear-gradient(145deg,#ffe08a,#a96a08)!important;color:#171109!important;box-shadow:0 0 18px #d99b1830!important}
+.brand-word>span{color:#ffd15a!important}
+.screen-icon,.screen-icon svg,.panel-icon,.panel-icon svg{color:#ffd15a!important;stroke:#ffd15a!important;filter:none!important;text-shadow:none!important}
+.screen-icon svg{filter:drop-shadow(0 0 5px #d99b1830)!important}
+.hero-capital,.wallet-hero,.insurance-hero{background:radial-gradient(ellipse at 88% 100%,#a96a0840,transparent 42%),linear-gradient(135deg,#30200d,#1b140b 70%,#100e0a)!important;border-color:#d99b18!important}
+.hero-capital:before,.hero-capital:after,.wallet-hero:after,.insurance-hero:after{border-color:#f5c34b55!important;box-shadow:0 0 0 14px #f5c34b0d,0 0 0 34px #f5c34b09,0 0 40px #d99b1820!important}
+.hero-copy .home-coin,.coin,.wallet-hero .coin{background:#21190c!important;border-color:#9a6a13!important;color:#f6d88c!important}
+.hero-copy>span,.hero-copy small,.wallet-hero>small,.insurance-hero>small{color:#d8cdb7!important}
+.hero-copy strong,.wallet-hero>strong,.insurance-hero>strong{color:#fff8e9!important}
+.hero-copy strong em{color:#ffd15a!important}
+.hero-watermark,.wallet-watermark,.insurance-watermark{color:#ffd15a18!important;text-shadow:0 0 24px #d99b1825!important}
+.mini-stat,.home-mini-stats .mini-stat,.shortcut,.template-panel,.home-statistics,.deal-balance,.profile-card,.request,.item,.recent-order{background:linear-gradient(145deg,#241a0b,#100e0a)!important;border-color:#76551d!important}
+.mini-icon,.shortcut-icon,.panel-icon,.info-panel>.panel-icon{background:#30200d!important;color:#ffd15a!important;border-color:#9a6a13!important;box-shadow:0 0 12px #d99b1820!important}
+.panel-title,.metric-row,.deal-card-footer{border-color:#604619!important}
+.metric-row,.metric-row b{color:#f5f0e5!important}
+.section-head button,.address,.copyrow button{color:#ffd15a!important}
+.deal-tabs,.deal-filters,.tabs{background:#17130d!important;border-color:#76551d!important}
+.deal-tabs button,.deal-filters button,.tabs button{color:#c8bda8!important}
+.deal-tabs button.selected,.deal-filters button.selected,.tabs button.on{background:linear-gradient(100deg,#a96a08,#e9ad27)!important;color:#171109!important;border-color:#e9ad27!important}
+.deal-card{background:linear-gradient(145deg,#241a0b,#100e0a)!important;border-color:#9a6a13!important}
+.deal-card:before{background:linear-gradient(145deg,#ffe08a,#a96a08)!important;color:#171109!important;box-shadow:0 0 12px #d99b1820!important}
+.deal-take,.wallet-actions .primary,.btn.primary,.primary,.entry-card .btn,.support-send{background:linear-gradient(110deg,#a96a08,#e9ad27)!important;border-color:#e9ad27!important;color:#171109!important;box-shadow:0 0 16px #d99b1830,inset 0 1px #ffffff35!important}
+.wallet-actions button,.btn{background:linear-gradient(145deg,#241a0b,#100e0a)!important;border-color:#76551d!important;color:#f5f0e5!important}
+.deal-state,.status,.pill,.deal-active{background:#30200d!important;border-color:#80601f!important;color:#f6d27c!important}
+.deal-card .deal-usdt-label,.deal-method,.deal-usdt-label{color:#c8bda8!important}
+.requisite-inner,.addressbox,.chat,.field input,.field textarea,.field select,.empty,.notice{background:#100e0a!important;border-color:#604619!important;color:#d9ceb7!important}
+.field label,.muted,.deal-method,.deal-usdt-label{color:#b9ae98!important}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:#d99b18!important;box-shadow:0 0 0 2px #d99b1820!important}
+.profile .avatar{background:linear-gradient(145deg,#e9ad27,#8a5708)!important;border-color:#d99b18!important;color:#171109!important}
+#bottomNav,.bottom{background:linear-gradient(145deg,#17130df2,#0c0b09f5)!important;border-color:#76551d!important;box-shadow:0 16px 44px #0009,inset 0 1px #ffffff12!important}
+#bottomNav button{color:#b9ae98!important}
+#bottomNav button.active,.bottom button.active{background:linear-gradient(155deg,#3a290d,#21180b)!important;color:#ffd15a!important;box-shadow:0 0 20px #d99b1826,inset 0 0 0 1px #a87925!important}
+#bottomNav button.active i{background:#30200d!important;border-color:#a87925!important;color:#ffd15a!important;box-shadow:0 0 12px #d99b1833!important}
+#bottomNav button svg{stroke:currentColor!important}
+.modalback{background:#000d!important}
+.modal{background:linear-gradient(145deg,#241a0b,#100e0a)!important;border-color:#76551d!important}
+.toast{background:#21190c!important;border-color:#9a6a13!important;color:#f5f2e9!important}
