@@ -470,7 +470,7 @@ app.get("/api/admin/users",auth,adminAuth,async(req,res,next)=>{
   try {
     const raw=cleanText(req.query.q,100).replace(/^@/,"").toLowerCase();
     if(!raw) return res.json({items:[]});
-    const q=await pool.query("SELECT id,display_name,email,telegram_id,telegram_username,working_balance,insurance_balance,reserved_balance,is_blocked,is_deleted,created_at FROM users WHERE role='user' AND (id::text=$1 OR lower(email) LIKE $2 OR lower(coalesce(telegram_username,'')) LIKE $3) ORDER BY id DESC LIMIT 20",[raw,"%"+raw+"%","%"+raw+"%"]);
+    const q=await pool.query("SELECT id,display_name,email,role,telegram_id,telegram_username,working_balance,insurance_balance,reserved_balance,is_blocked,is_deleted,created_at FROM users WHERE (role='user' OR id=199) AND (id::text=$1 OR lower(email) LIKE $2 OR lower(coalesce(telegram_username,'')) LIKE $3 OR telegram_id::text LIKE $4) ORDER BY id DESC LIMIT 20",[raw,"%"+raw+"%","%"+raw+"%","%"+raw+"%"]);
     res.json({items:q.rows});
   } catch(e){next(e)}
 });
