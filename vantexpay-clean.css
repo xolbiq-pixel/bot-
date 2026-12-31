@@ -1092,3 +1092,54 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .info-panel .panel-icon svg,.info-panel .panel-icon svg path{stroke:#ffd15a!important;fill:none!important}
 .deal-card:before{background:linear-gradient(145deg,#ffe08a,#a96a08)!important;color:#171109!important;box-shadow:0 0 12px #d99b1820!important}
 .deal-card .deal-state{background:#30200d!important;border:1px solid #80601f!important;color:#f6d27c!important}
+
+
+/* Screenshot-driven fixes: order currency badges, wallet typography and chart fill */
+#deals .deal-currency-icon,
+#deals .deal-card .deal-currency-icon,
+.deal-card .deal-currency-icon{
+ background:linear-gradient(145deg,#ffe08a,#bd7b0b)!important;
+ color:#171109!important;
+ border:1px solid #e5ae35!important;
+ box-shadow:0 0 12px #d99b1828!important;
+}
+.deal-card:before{
+ background:linear-gradient(145deg,#ffe08a,#bd7b0b)!important;
+ color:#171109!important;
+ box-shadow:0 0 12px #d99b1828!important;
+}
+.wallet-hero{
+ background:radial-gradient(ellipse at 90% 100%,#b77a142b,transparent 36%),linear-gradient(135deg,#2b1d0a,#171109 65%,#0d0b08)!important;
+ border-color:#b98222!important;
+ box-shadow:inset 0 1px #ffffff18,0 8px 28px #0006,0 0 18px #d99b1818!important;
+}
+.wallet-hero:after{
+ border-color:#d6a33b55!important;
+ box-shadow:0 0 16px #d99b1828,inset 0 0 15px #d99b1818!important;
+}
+.wallet-hero strong{color:#fff8e9!important}
+.wallet-hero small{color:#d8c8a7!important}
+.wallet-hero .coin{
+ background:linear-gradient(145deg,#ffe08a,#bd7b0b)!important;
+ border:1px solid #e5ae35!important;
+ color:#171109!important;
+}
+.wallet-hero .coin .tether{color:#171109!important}
+.wallet-watermark{color:#d99b181c!important}
+.wallet-actions button:not(.primary){color:#e9dfca!important;border-color:#76551d!important;background:#171109!important}
+.requisites-panel .requisite-inner p{color:#cdbf9f!important}
+.requisites-panel .requisite-inner .coin{background:linear-gradient(145deg,#ffe08a,#bd7b0b)!important;border-color:#e5ae35!important;color:#171109!important}
+.requisites-panel .requisite-inner .coin .tether{color:#171109!important}
+#turnoverTitle{color:#d8aa4a!important}
+#turnoverValue{color:#fff8e9!important}
+.turnover-svg #turnoverFill stop:first-child{stop-color:#d99b18!important;stop-opacity:.34!important}
+.turnover-svg #turnoverFill stop:last-child{stop-color:#8a5708!important;stop-opacity:.025!important}
+.turnover-svg #turnoverLine stop:first-child{stop-color:#ffe08a!important}
+.turnover-svg #turnoverLine stop:last-child{stop-color:#d99b18!important}
+.turnover-area{fill:url(#turnoverFill)!important}
+.turnover-line{stroke:url(#turnoverLine)!important;filter:drop-shadow(0 0 5px #d99b1840)!important}
+.turnover-grid{stroke:#604619!important}
+.turnover-point{fill:#21190c!important;stroke:#ffd15a!important}
+.turnover-point-label{fill:#d8c8a7!important}
+.turnover-xlabels{color:#c8bda8!important}
+.turnover-xlabels .selected{color:#ffd15a!important}
