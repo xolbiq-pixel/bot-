@@ -1189,3 +1189,24 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 #balance .turnover-point-label{fill:#e2d1ae!important}
 #balance .turnover-xlabels{color:#c9bda5!important}
 #balance .turnover-xlabels .selected{color:#ffd15a!important}
+
+
+/* Recent successful orders: remove remaining blue/green accents */
+.recent-order{
+ background:linear-gradient(145deg,#21190c,#100e0a)!important;
+ border-color:#76551d!important;
+ box-shadow:inset 0 1px #ffffff10,0 8px 20px #0005!important;
+}
+.recent-order-icon{
+ background:linear-gradient(145deg,#30200d,#1b1409)!important;
+ color:#ffd15a!important;
+ border:1px solid #a8751d!important;
+}
+.recent-order-copy b{color:#fff3dc!important}
+.recent-order-copy small{color:#c9bda5!important}
+.recent-order>strong{color:#e6b84f!important}
+.recent-empty{
+ border-color:#76551d!important;
+ color:#d4c6a9!important;
+ background:linear-gradient(145deg,#1b150b,#100e0a)!important;
+}
