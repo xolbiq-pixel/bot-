@@ -1143,3 +1143,49 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .turnover-point-label{fill:#d8c8a7!important}
 .turnover-xlabels{color:#c8bda8!important}
 .turnover-xlabels .selected{color:#ffd15a!important}
+
+
+/* Final typography and wallet/insurance history palette corrections */
+#insurance .screen-heading p,
+#insurance .mini-stat small,
+#insurance .info-panel p,
+#insurance .info-panel b,
+#insurance .insurance-hero small,
+#insurance .insurance-hero strong,
+#insurance .wallet-actions button,
+#insurance .section-head>b,
+#insurance .empty{
+ color:#e7dcc4!important;
+}
+#insurance .screen-heading p,
+#insurance .mini-stat small,
+#insurance .info-panel p{color:#c9bda5!important}
+#insurance .screen-icon{color:#ffd15a!important;text-shadow:0 0 12px #d99b1830!important}
+#insurance .screen-icon svg{stroke:#ffd15a!important;filter:none!important}
+#insurance .info-panel>.panel-icon{background:#30200d!important;border:1px solid #76551d!important;color:#ffd15a!important}
+#insurance .info-panel>.panel-icon svg{stroke:#ffd15a!important;filter:none!important}
+#insurance .mini-stat{background:linear-gradient(145deg,#21190c,#100e0a)!important;border-color:#76551d!important}
+#insurance .mini-stat small{color:#c9bda5!important}
+#insurance .mini-stat b{color:#fff3dc!important}
+#insurance .info-panel{background:linear-gradient(145deg,#21190c,#100e0a)!important;border-color:#76551d!important}
+#insurance .info-panel b{color:#e8d8b8!important}
+#insurance .info-panel p{color:#c9bda5!important}
+#insurance .empty,
+#history.empty,
+#insuranceHistory.empty{background:linear-gradient(145deg,#1b150b,#100e0a)!important;border:1px dashed #76551d!important;color:#d4c6a9!important}
+#balance .screen-heading p{color:#c9bda5!important}
+#balance .screen-icon{color:#ffd15a!important;text-shadow:none!important}
+#balance .screen-icon svg{stroke:#ffd15a!important;filter:none!important}
+#balance .requisite-inner p{color:#d4c6a9!important}
+#balance .section-head>b{color:#f5f0e5!important}
+#balance #history{color:#d4c6a9!important}
+#balance .turnover-panel{background:linear-gradient(145deg,#21190c,#100e0a)!important;border:1px solid #76551d!important}
+#balance #turnoverTitle{color:#d8aa4a!important}
+#balance #turnoverValue{color:#fff3dc!important}
+#balance .turnover-grid{stroke:#76551d!important}
+#balance .turnover-area{fill:url(#turnoverFill)!important}
+#balance .turnover-line{stroke:#e6ad32!important;filter:drop-shadow(0 0 5px #d99b1840)!important}
+#balance .turnover-point{fill:#21190c!important;stroke:#ffd15a!important}
+#balance .turnover-point-label{fill:#e2d1ae!important}
+#balance .turnover-xlabels{color:#c9bda5!important}
+#balance .turnover-xlabels .selected{color:#ffd15a!important}
