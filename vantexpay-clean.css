@@ -1210,3 +1210,37 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
  color:#d4c6a9!important;
  background:linear-gradient(145deg,#1b150b,#100e0a)!important;
 }
+
+/* SOLANKS PAY — unified gold buttons across the entire mini-app */
+button,.btn,.copyrow button,.deal-take,.admin-claim-submit{
+  border-color:#bd8724!important;
+}
+.copyrow button,.modal .btn,.modal button.btn,.deal-take,
+.wallet-actions .primary,.btn.primary,.primary,
+#entryRoot .entry-card .btn,.support-send,.admin-claim-submit{
+  background:linear-gradient(110deg,#ffe08a 0%,#e9ad27 55%,#a96a08 100%)!important;
+  border:1px solid #e9ad27!important;
+  color:#171109!important;
+  box-shadow:0 0 16px #d99b1828,inset 0 1px #ffffff55!important;
+}
+.copyrow button{font-weight:850!important}
+.modal .round,.round{
+  border:1px solid #a87925!important;
+  background:linear-gradient(145deg,#30200d,#171109)!important;
+  color:#ffd15a!important;
+}
+.wallet-actions button:not(.primary),.btn:not(.primary),
+.secondary-btn,.admin-profile-actions button{
+  border:1px solid #80601f!important;
+  background:linear-gradient(145deg,#30200d,#171109)!important;
+  color:#f5e6c5!important;
+}
+.tabs button.on,.deal-tabs button.selected,.deal-filters button.selected{
+  background:linear-gradient(110deg,#ffe08a,#e9ad27 55%,#a96a08)!important;
+  border-color:#e9ad27!important;color:#171109!important;
+}
+#bottomNav button.active,.bottom button.active{
+  background:linear-gradient(145deg,#3a290d,#21180b)!important;
+  border:1px solid #a87925!important;color:#ffd15a!important;
+}
+button:active,.btn:active{filter:brightness(1.08)}
