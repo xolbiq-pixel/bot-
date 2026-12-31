@@ -347,15 +347,16 @@ app.post("/api/admin/telegram-login",async(req,res,next)=>{
     if(!verifyTelegramLogin(data,botToken)) return res.status(401).json({error:"Подтверждение Telegram недействительно или устарело. Попробуйте ещё раз."});
     if(String(data.id)!==allowedId) return res.status(403).json({error:"Этот Telegram-аккаунт не имеет доступа администратора"});
     const telegramId=String(data.id);
-    let q=await pool.query("SELECT id,email,display_name,role FROM users WHERE telegram_id=$1",[telegramId]);
+    const internalEmail="telegram-"+telegramId+"@admin.invalid";
+    const adminName=[data.first_name,data.last_name].filter(Boolean).join(" ")||"NEXO Administrator";
+    let q=await pool.query("SELECT id,email,display_name,role FROM users WHERE email=$1 AND role='admin'",[internalEmail]);
     let admin;
     if(q.rowCount) {
-      const upd=await pool.query("UPDATE users SET role='admin',display_name=$1 WHERE id=$2 RETURNING id,email,display_name,role",[[data.first_name,data.last_name].filter(Boolean).join(" ")||"NEXO Administrator",q.rows[0].id]);
+      const upd=await pool.query("UPDATE users SET display_name=$1 WHERE id=$2 RETURNING id,email,display_name,role",[adminName,q.rows[0].id]);
       admin=upd.rows[0];
     } else {
-      const internalEmail="telegram-"+telegramId+"@admin.invalid";
       const randomPassword=await bcrypt.hash(crypto.randomBytes(48).toString("hex"),12);
-      const ins=await pool.query("INSERT INTO users(email,display_name,password_hash,role,telegram_id,approval_status) VALUES($1,$2,$3,'admin',$4,'approved') RETURNING id,email,display_name,role",[internalEmail,[data.first_name,data.last_name].filter(Boolean).join(" ")||"NEXO Administrator",randomPassword,telegramId]);
+      const ins=await pool.query("INSERT INTO users(email,display_name,password_hash,role,approval_status) VALUES($1,$2,$3,'admin','approved') RETURNING id,email,display_name,role",[internalEmail,adminName,randomPassword]);
       admin=ins.rows[0];
     }
     const token=crypto.randomBytes(32).toString("base64url");
