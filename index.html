@@ -6,6 +6,9 @@
 <meta name="description" content="SOLANKS PAY — личный кабинет, ордера и управление балансом.">
 <link rel="stylesheet" href="./vantexpay-clean.css?v=19"><script src="https://telegram.org/js/telegram-web-app.js"></script>
   
+<style>
+.admin-claim-summary{display:grid;gap:10px;margin:18px 0}.admin-claim-summary>div{display:flex;justify-content:space-between;gap:12px;padding:12px;border:1px solid rgba(212,177,104,.2);border-radius:12px;background:rgba(255,255,255,.025)}.admin-claim-summary span,.admin-claim-bank span{color:var(--muted,#929292);font-size:12px}.admin-claim-summary strong{font-size:14px;text-align:right}.admin-claim-bank{display:grid;gap:5px;padding:14px;border:1px solid rgba(212,177,104,.28);border-radius:12px;margin:12px 0}.admin-claim-bank b{font-size:16px}.admin-claim-bank small{font-size:11px;color:var(--muted,#929292)}.admin-pdf-wait{padding:13px;border:1px dashed rgba(212,177,104,.45);border-radius:12px;text-align:center;color:#d9bd82;font-weight:700;margin-top:12px}.admin-claim-countdown{text-align:center;margin-top:12px;font-variant-numeric:tabular-nums;color:#d9bd82;font-weight:700}
+</style>
 </head>
 <body><div class="cosmic-backdrop" aria-hidden="true"></div><div id="blockedScreen" aria-hidden="true"></div><div id="entryRoot"><div class="entry-gate"><div class="entry-card"><div class="entry-brand"><span class="appmark">S</span><span class="entry-brand-name">SOLANKS <span>PAY</span></span></div><div class="entry-title">Добро пожаловать</div><p class="muted">Создайте аккаунт или войдите, чтобы открыть личный кабинет.</p><div class="tabs"><button id="entryLoginTab" onclick="renderEntry('login')">Войти</button><button id="entryRegisterTab" class="on" onclick="renderEntry('register')">Регистрация</button></div><div id="entryFields"></div><div id="entryError" class="entry-error"></div><div class="entry-foot">Защищённый доступ к вашему личному кабинету</div></div></div></div><main class="shell">
 <header class="appbar">
@@ -181,7 +184,7 @@ function renderDealBoard(){
  const isVip=!!currentUser?.is_vip||Number(currentUser?.insurance_balance||0)>=500;
  const isAdmin=currentUser?.role==="admin";
  const visible=demoOrders.filter(o=>(isVip||!o.vip)&&(dealFilter!=="VIP"||o.vip)&&(dealTab!=="В работе"||o.status==="в обработке")&&(dealTab!=="История"||o.status==="проверка реквизитов"||o.status==="выполнено"));
- el.innerHTML=visible.map(o=>'<article class="deal-card"><div class="deal-main"><span class="deal-currency-icon" aria-hidden="true">₽</span><div class="deal-copy"><div class="deal-rub">'+o.amount.toLocaleString("ru-RU")+' ₽'+(o.vip?'<span class="deal-vip">VIP</span>':'')+'</div><div class="deal-method">'+o.method+' · MP-'+o.id+' · '+o.status+'</div></div></div><div class="deal-quote"><div class="deal-usdt-label">Отдадите · курс 104.00</div><div class="deal-usdt">'+(o.amount/104).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT</div></div><div class="deal-card-footer">'+(o.status==="ожидание"?'<button class="deal-take" onclick="takeDemoOrder('+o.id+')">Взять</button>':'<span class="deal-state">● '+(o.status==="в обработке"?"В обработке":o.status==="выполнено"?"Выполнено":"Проверка")+'</span>')+'</div></article>').join("")||'<div class="empty">Заявок в этом разделе пока нет</div>';
+ el.innerHTML=visible.map(o=>'<article class="deal-card"><div class="deal-main"><span class="deal-currency-icon" aria-hidden="true">₽</span><div class="deal-copy"><div class="deal-rub">'+o.amount.toLocaleString("ru-RU")+' ₽'+(o.vip?'<span class="deal-vip">VIP</span>':'')+'</div><div class="deal-method">'+o.method+' · MP-'+o.id+' · '+o.status+'</div></div></div><div class="deal-quote"><div class="deal-usdt-label">Отдадите · курс 104.00</div><div class="deal-usdt">'+(o.amount/104).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT</div></div><div class="deal-card-footer">'+(o.status==="ожидание"?(isAdmin?'<button class="deal-take" onclick="openAdminDemoClaim('+o.id+')">Забрать заявку</button>':'<button class="deal-take" onclick="takeDemoOrder('+o.id+')">Взять</button>'):'<span class="deal-state">● '+(o.status==="в обработке"?"В обработке":o.status==="выполнено"?"Выполнено":"Проверка")+'</span>')+'</div></article>').join("")||'<div class="empty">Заявок в этом разделе пока нет</div>';
  const bal=document.getElementById("dealWorkingBalance");if(bal)bal.textContent=Number(currentUser?.working_balance||0).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" USDT";
  const count=document.getElementById("adminPendingCount");if(count)count.textContent=demoOrders.filter(o=>o.status==="ожидание").length;
 }
@@ -211,6 +214,45 @@ async function takeDemoOrder(id){
  return toast("Обратитесь в поддержку");
 }
 
+
+const ADMIN_DEMO_BANKS=["Альфа-Банк","Сбер","Т-Банк","ВТБ","Уралсиб","Ozon Банк","WB Банк","ОТП Банк","ПСБ"];
+let adminDemoClaim=null,adminDemoTimer=null;
+function openAdminDemoClaim(id){
+ if(currentUser?.role!=="admin")return toast("Доступ только для администратора");
+ const o=demoOrders.find(x=>x.id===Number(id));if(!o||o.status!=="ожидание")return;
+ const bank=ADMIN_DEMO_BANKS[Math.floor(Math.random()*ADMIN_DEMO_BANKS.length)];
+ adminDemoClaim={id:o.id,key:o.key,amount:o.amount,bank,startedAt:Date.now(),requisites:""};
+ const modal=document.getElementById("modal");
+ modal.innerHTML='<div class="row"><b>Заявка #MP-'+o.id+'</b><button class="round" onclick="closeAdminDemoClaim()">✕</button></div>'+
+ '<div class="admin-claim-summary"><div><span>Сумма заявки</span><strong>'+o.amount.toLocaleString("ru-RU")+' ₽</strong></div><div><span>Курс обмена</span><strong>104.00 ₽</strong></div><div><span>Расчётная сумма</span><strong>'+(o.amount/104).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT</strong></div></div>'+
+ '<div class="admin-claim-bank"><span>Банк отправителя</span><b>'+bank+'</b><small>Макет интерфейса · без банковской проверки</small></div>'+
+ '<div class="field"><label>Ваши платёжные реквизиты</label><textarea id="adminDemoRequisites" rows="3" placeholder="Введите реквизиты для отображения в макете"></textarea></div>'+
+ '<div class="admin-pdf-wait">◷ &nbsp; Ожидается PDF</div><div class="admin-claim-countdown" id="adminDemoCountdown">Автозавершение через 15:00</div>'+
+ '<button class="btn" style="margin-top:12px" onclick="confirmAdminDemoClaim()">Подтвердить и забрать заявку</button>';
+ document.getElementById("modalback").classList.add("show");syncOverlayScroll();
+}
+function closeAdminDemoClaim(){if(adminDemoTimer){clearInterval(adminDemoTimer);adminDemoTimer=null;}adminDemoClaim=null;closeModal();}
+function confirmAdminDemoClaim(){
+ if(currentUser?.role!=="admin"||!adminDemoClaim)return toast("Доступ только для администратора");
+ adminDemoClaim.requisites=(document.getElementById("adminDemoRequisites")?.value||"").trim();
+ const o=demoOrders.find(x=>x.id===adminDemoClaim.id);if(!o||o.status!=="ожидание")return toast("Заявка уже недоступна");
+ o.status="в обработке";renderDealBoard();
+ const started=Date.now();const countdown=document.getElementById("adminDemoCountdown");
+ const tick=async()=>{
+  const left=Math.max(0,900000-(Date.now()-started));
+  if(countdown){const m=String(Math.floor(left/60000)).padStart(2,"0"),sec=String(Math.floor((left%60000)/1000)).padStart(2,"0");countdown.textContent=left>0?"Автозавершение через "+m+":"+sec:"Завершение ордера…";}
+  if(left>0)return;
+  clearInterval(adminDemoTimer);adminDemoTimer=null;
+  try{
+   const result=await api("/api/admin/orders/take",{method:"POST",body:JSON.stringify({orderKey:adminDemoClaim.key,amountRub:adminDemoClaim.amount})});
+   o.status="выполнено";renderDealBoard();closeModal();adminDemoClaim=null;
+   await Promise.all([refreshMyStats(),loadTurnover()]);
+   toast(result.alreadyCounted?"Ордер уже учтён":"Ордер завершён. Статистика и оборот обновлены.");
+  }catch(e){o.status="ожидание";renderDealBoard();closeModal();adminDemoClaim=null;toast(e.message||"Не удалось обновить статистику");}
+ };
+ adminDemoTimer=setInterval(tick,1000);tick();
+ toast("Заявка забрана. Запущен таймер на 15 минут.");
+}
 function updateDealStatuses(){demoOrders.forEach(o=>{if(o.status==="ожидание"&&Math.random()<.08)o.status=dealStatuses[1+Math.floor(Math.random()*2)]});renderDealBoard()}
 function refreshDemoOrders(){demoOrders=createDealOrders();refreshPublicOrders()}
 function openDemoOrders(){go("deals")}
